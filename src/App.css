@@ -1,0 +1,31 @@
+.App {
+  text-align: center;
+}
+
+.navigation-buttons {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 50;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.nav-btn {
+  background-color: #3b82f6;
+  color: white;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.nav-btn:hover {
+  background-color: #2563eb;
+}
+
+.nav-btn.active {
+  background-color: #1d4ed8;
+}
