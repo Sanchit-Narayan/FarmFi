@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import InputField from '../global/inputField';
+import Header from '../global/header_homepage';
 import './SignUpPage.css';
 
 const SignUpPage = () => {
@@ -27,6 +28,8 @@ const SignUpPage = () => {
   };
 
   return (
+    <div className="app">
+      <Header /> 
     <div className="signup-page">
       <div className="signup-container">
         {/* Logo and Title */}
@@ -97,6 +100,7 @@ const SignUpPage = () => {
           </p>
         </div>
       </div>
+    </div>
     </div>
   );
 };

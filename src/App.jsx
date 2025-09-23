@@ -1,41 +1,45 @@
-import React, { useState } from 'react';
-import HomePage from './components/pages/homePage';
-import LoginPage from './components/pages/loginPage';
-import SignUpPage from './components/pages/signUpPage';
-import './App.css';
+import React from "react";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import HomePage from "./components/pages/homePage";
+import LoginPage from "./components/pages/loginPage";
+import SignUpPage from "./components/pages/signUpPage";
+import FarmerDashboard from "./components/pages/farmerDashboard"; 
+// import LenderDashboard from "./components/pages/lenderDashboard"; 
+// import AboutPage from "./components/pages/aboutPage"; 
+import "./App.css";
 
 function App() {
-  const [currentPage, setCurrentPage] = useState('home'); // Changed from 'login' to 'home'
-
-  const navigateToPage = (page) => {
-    setCurrentPage(page);
-    window.history.pushState({}, '', `/${page}`);
-  };
-
-  const renderCurrentPage = () => {
-    switch(currentPage) {
-      case 'home':
-        return <HomePage 
-          onNavigateToLogin={() => navigateToPage('login')} 
-          onNavigateToSignup={() => navigateToPage('signup')} 
-        />; // Pass both navigation functions
-      case 'login':
-        return <LoginPage onNavigateToSignUp={() => navigateToPage('signup')} />;
-      case 'signup':
-        return <SignUpPage onNavigateToLogin={() => navigateToPage('login')} />;
-      default:
-        return <HomePage 
-          onNavigateToLogin={() => navigateToPage('login')} 
-          onNavigateToSignup={() => navigateToPage('signup')} 
-        />; // Changed default to home with both navigation functions
-    }
-  };
-  
-
   return (
     <div className="App">
-      
-      {renderCurrentPage()}
+      <Router>
+        <Routes>
+          {/* Home */}
+          <Route
+            path="/"
+            element={
+              <HomePage
+                onNavigateToLogin={() => (window.location.href = "/login")}
+                onNavigateToSignup={() => (window.location.href = "/signup")}
+              />
+            }
+          />
+
+          {/* Auth */}
+          <Route
+            path="/login"
+            element={<LoginPage />}
+          />
+          <Route
+            path="/signup"
+            element={<SignUpPage />}
+          />
+
+          {/* Extra pages */}
+          <Route path="/farmers" element={<FarmerDashboard />} />
+          {/* <Route path="/lenders" element={<LenderDashboard />} />
+          <Route path="/about" element={<AboutPage />} /> */}
+        </Routes>
+      </Router>
     </div>
   );
 }

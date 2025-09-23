@@ -1,21 +1,27 @@
-import React from 'react';
-import './header_homepage.css';
+import React from "react";
+import { Link } from "react-router-dom";
+import "./header_homepage.css";
 
 const Header = ({ onNavigateToLogin, onNavigateToSignup }) => {
   return (
     <header className="header">
       <div className="container">
+        {/* Logo / Brand */}
         <div className="nav-brand">
           <div className="logo">
             <span className="logo-text">FarmFi</span>
           </div>
         </div>
+
+        {/* Navigation Menu */}
         <nav className="nav-menu">
-          <a href="#home">Home</a>
-          <a href="#farmers">For Farmers</a>
-          <a href="#lenders">For Lenders</a>
-          <a href="#about">About</a>
+          <Link to="/">Home</Link>
+          <Link to="/farmers">For Farmers</Link>
+          <Link to="/lenders">For Lenders</Link>
+          <Link to="/about">About</Link>
         </nav>
+
+        {/* Actions (Auth buttons) */}
         <div className="nav-actions">
           <button className="btn-secondary" onClick={onNavigateToLogin}>
             Sign In
