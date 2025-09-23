@@ -1,5 +1,5 @@
 .App {
-  text-align: center;
+  /* text-align: center; */ /* Commented out to let individual pages control their own text alignment */
 }
 
 .navigation-buttons {
