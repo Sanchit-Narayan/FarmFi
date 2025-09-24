@@ -1,0 +1,8 @@
+.admin-container{
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard{
+    margin-left: 200px;
+}

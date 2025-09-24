@@ -18,7 +18,7 @@ const Header = ({ onNavigateToLogin, onNavigateToSignup }) => {
           <Link to="/">Home</Link>
           <Link to="/farmers">For Farmers</Link>
           <Link to="/lenders">For Lenders</Link>
-          <Link to="/about">About</Link>
+          <Link to="/admin">For Admins</Link>
         </nav>
 
         {/* Actions (Auth buttons) */}

@@ -136,13 +136,14 @@
   padding: 2rem;
   box-shadow: 0 20px 50px rgba(0,0,0,0.1);
   position: relative;
-  max-width: 300px;
+  max-width: 500px;
 }
 
 .farmer-photo {
-  width: 200px;
+  width: 400px;
   height: 200px;
-  background: linear-gradient(135deg, #FEF3C7, #D97706);
+  background: url("../../assets/farmer.png") center/cover no-repeat,
+              linear-gradient(135deg, #FEF3C7, #D97706);
   border-radius: 16px;
   margin-bottom: 1.5rem;
   position: relative;

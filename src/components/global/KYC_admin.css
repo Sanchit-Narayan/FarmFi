@@ -1,0 +1,77 @@
+.kyc-container {
+    background-color: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    margin-bottom: 30px;
+  }
+  
+  .kyc-header {
+    padding: 20px 20px 0 20px;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  
+  .kyc-header h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #111827;
+    margin: 0 0 20px 0;
+  }
+  
+  .kyc-list {
+    padding: 0;
+  }
+  
+  .kyc-item {
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .kyc-item.with-border {
+    border-bottom: 1px solid #f3f4f6;
+  }
+  
+  .kyc-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: #111827;
+    margin-bottom: 4px;
+  }
+  
+  .kyc-farm {
+    font-size: 12px;
+    color: #6b7280;
+    margin-bottom: 4px;
+  }
+  
+  .kyc-submitted {
+    font-size: 12px;
+    color: #9ca3af;
+  }
+  
+  .kyc-actions {
+    display: flex;
+    gap: 8px;
+  }
+  
+  .btn-reject {
+    padding: 6px 12px;
+    font-size: 12px;
+    color: #ef4444;
+    background-color: transparent;
+    border: 1px solid #fecaca;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  
+  .btn-approve {
+    padding: 6px 12px;
+    font-size: 12px;
+    color: white;
+    background-color: #10b981;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  

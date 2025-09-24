@@ -1,14 +1,15 @@
 // src/components/pages/lenderDashboard.jsx
 import React, { useState } from 'react';
 import '../../components/global/lenderDashboard.css';
+import Header from '../global/header_homepage.jsx';
 
 const LenderDashboard = () => {
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
 
   return (
     <div className="lender-dashboard">
-      {/* Header */}
-      <div className="dashboard-header1">
+      <Header />
+      {/* <div className="dashboard-header1">
         <div className="header-left">
           <div className="logo-container">
             <div className="logo">
@@ -31,14 +32,14 @@ const LenderDashboard = () => {
             <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiIGZpbGw9IiM0Qjc2ODgiLz4KPHRleHQgeD0iMTYiIHk9IjIxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJ3aGl0ZSIgZm9udC1zaXplPSIxNCIgZm9udC13ZWlnaHQ9ImJvbGQiPko8L3RleHQ+Cjwvc3ZnPgo=" alt="Profile" />
           </div>
         </div>
-      </div>
+      </div> */}
 
       {/* Dashboard Stats */}
       <div className="dashboard-stats">
         <div className="stat-card">
           <div className="stat-content">
             <div className="stat-label">Total Invested</div>
-            <div className="stat-value">$45,230</div>
+            <div className="stat-value">45,230 Rs</div>
           </div>
           <div className="stat-icon green">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -62,7 +63,7 @@ const LenderDashboard = () => {
         <div className="stat-card">
           <div className="stat-content">
             <div className="stat-label">Total Returns</div>
-            <div className="stat-value">$3,842</div>
+            <div className="stat-value">3,842 Rs</div>
           </div>
           <div className="stat-icon purple">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
