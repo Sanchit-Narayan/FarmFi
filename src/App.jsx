@@ -4,7 +4,7 @@ import HomePage from "./components/pages/homePage";
 import LoginPage from "./components/pages/loginPage";
 import SignUpPage from "./components/pages/signUpPage";
 import FarmerDashboard from "./components/pages/farmerDashboard"; 
-// import LenderDashboard from "./components/pages/lenderDashboard"; 
+import LenderDashboard from "./components/pages/lenderDashboard"; 
 // import AboutPage from "./components/pages/aboutPage"; 
 import "./App.css";
 
@@ -36,8 +36,8 @@ function App() {
 
           {/* Extra pages */}
           <Route path="/farmers" element={<FarmerDashboard />} />
-          {/* <Route path="/lenders" element={<LenderDashboard />} />
-          <Route path="/about" element={<AboutPage />} /> */}
+          <Route path="/lenders" element={<LenderDashboard />} />
+          {/* <Route path="/about" element={<AboutPage />} /> */}
         </Routes>
       </Router>
     </div>
