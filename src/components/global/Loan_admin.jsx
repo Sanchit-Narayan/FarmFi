@@ -4,9 +4,9 @@ import './Loan_admin.css';
 const LoanRequests = () => {
   const loanData = [
     {
-      farmer: 'Carlos Rodriguez',
+      farmer: 'Shail Shaji',
       farm: 'Wheat Farm',
-      amount: '$2,500',
+      amount: 'Rs. 2,500',
       purpose: 'Seeds & Equipment',
       status: 'Pending',
       statusColor: '#f59e0b',
@@ -14,7 +14,7 @@ const LoanRequests = () => {
     {
       farmer: 'Priya Patel',
       farm: 'Rice Farm',
-      amount: '$1,800',
+      amount: 'Rs. 1,800',
       purpose: 'Irrigation System',
       status: 'Approved',
       statusColor: '#10b981',

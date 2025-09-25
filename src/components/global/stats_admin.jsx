@@ -3,7 +3,7 @@ import './stats_admin.css';
 
 const StatsCard = ({ title, value, change, changeType, icon, iconBg }) => {
   return (
-    <div className="stats-card">
+    <div className="stat-card">
       <div className="stats-card-header">
         <div>
           <div className="stats-title">{title}</div>
@@ -18,7 +18,7 @@ const StatsCard = ({ title, value, change, changeType, icon, iconBg }) => {
       </div>
 
       <div className="stats-change">
-        <span
+        {/* <span
           className={
             changeType === 'up'
               ? 'change-up'
@@ -33,8 +33,8 @@ const StatsCard = ({ title, value, change, changeType, icon, iconBg }) => {
             ? '↘'
             : '⚠'}{' '}
           {change}
-        </span>
-        <span className="change-label">from last month</span>
+        </span> */}
+        {/* <span className="change-label">from last month</span> */}
       </div>
     </div>
   );
@@ -44,7 +44,7 @@ const Stats = () => {
   const statsData = [
     {
       title: 'Total Loans',
-      value: '$847,250',
+      value: 'Rs. 847,250',
       change: '+12.5%',
       changeType: 'up',
       icon: '💰',

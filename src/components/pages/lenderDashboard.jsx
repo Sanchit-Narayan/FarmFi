@@ -36,7 +36,7 @@ const LenderDashboard = () => {
 
       {/* Dashboard Stats */}
       <div className="dashboard-stats">
-        <div className="stat-card">
+        <div className="stats-card">
           <div className="stat-content">
             <div className="stat-label">Total Invested</div>
             <div className="stat-value">45,230 Rs</div>
@@ -48,7 +48,7 @@ const LenderDashboard = () => {
           </div>
         </div>
 
-        <div className="stat-card">
+        <div className="stats-card">
           <div className="stat-content">
             <div className="stat-label">Active Loans</div>
             <div className="stat-value">23</div>
@@ -60,7 +60,7 @@ const LenderDashboard = () => {
           </div>
         </div>
 
-        <div className="stat-card">
+        <div className="stats-card">
           <div className="stat-content">
             <div className="stat-label">Total Returns</div>
             <div className="stat-value">3,842 Rs</div>
@@ -72,7 +72,7 @@ const LenderDashboard = () => {
           </div>
         </div>
 
-        <div className="stat-card">
+        <div className="stats-card">
           <div className="stat-content">
             <div className="stat-label">Avg. Return</div>
             <div className="stat-value">8.5%</div>
@@ -108,9 +108,9 @@ const LenderDashboard = () => {
           <div className="loan-card">
             <div className="loan-header">
               <div className="farmer-info">
-                <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiNFNUU3RUIiLz4KPHRleHQgeD0iMjAiIHk9IjI2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzc0MTUxIiBmb250LXNpemU9IjE2IiBmb250LXdlaWdodD0iYm9sZCI+TVM8L3RleHQ+Cjwvc3ZnPgo=" alt="Maria Santos" />
+                {/* <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiNFNUU3RUIiLz4KPHRleHQgeD0iMjAiIHk9IjI2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzc0MTUxIiBmb250LXNpemU9IjE2IiBmb250LXdlaWdodD0iYm9sZCI+TVM8L3RleHQ+Cjwvc3ZnPgo=" alt="Maria Santos" /> */}
                 <div>
-                  <div className="farmer-name">Maria Santos</div>
+                  <div className="farmer-name">Sanchit Narayan</div>
                   <div className="farmer-status">
                     <span className="kyc-badge">KYC Verified</span>
                     <span className="farmer-type">Verified Farmer</span>
@@ -127,11 +127,11 @@ const LenderDashboard = () => {
             <div className="loan-details">
               <div className="detail-row">
                 <span className="detail-label">Loan Amount:</span>
-                <span className="detail-value">$2,500</span>
+                <span className="detail-value">Rs. 2,500</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Interest Rate:</span>
-                <span className="detail-value">8.5% APR</span>
+                <span className="detail-value">8.5%</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Duration:</span>
@@ -142,7 +142,7 @@ const LenderDashboard = () => {
             <div className="funding-progress">
               <div className="progress-header">
                 <span>Funding Progress</span>
-                <span>$1,200 / $2,500</span>
+                <span>Rs. 1,200 / 2,500</span>
               </div>
               <div className="progress-bar">
                 <div className="progress-fill" style={{width: '48%'}}></div>
@@ -155,9 +155,9 @@ const LenderDashboard = () => {
           <div className="loan-card">
             <div className="loan-header">
               <div className="farmer-info">
-                <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiNFNUU3RUIiLz4KPHRleHQgeD0iMjAiIHk9IjI2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzc0MTUxIiBmb250LXNpemU9IjE2IiBmb250LXdlaWdodD0iYm9sZCI+Slc8L3RleHQ+Cjwvc3ZnPgo=" alt="James Wilson" />
+                {/* <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiNFNUU3RUIiLz4KPHRleHQgeD0iMjAiIHk9IjI2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzc0MTUxIiBmb250LXNpemU9IjE2IiBmb250LXdlaWdodD0iYm9sZCI+Slc8L3RleHQ+Cjwvc3ZnPgo=" alt="James Wilson" /> */}
                 <div>
-                  <div className="farmer-name">James Wilson</div>
+                  <div className="farmer-name">Shlok Gawade</div>
                   <div className="farmer-status">
                     <span className="kyc-badge">KYC Verified</span>
                     <span className="farmer-type">Verified Farmer</span>
@@ -174,11 +174,11 @@ const LenderDashboard = () => {
             <div className="loan-details">
               <div className="detail-row">
                 <span className="detail-label">Loan Amount:</span>
-                <span className="detail-value">$5,000</span>
+                <span className="detail-value">Rs. 5,000</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Interest Rate:</span>
-                <span className="detail-value">7.8% APR</span>
+                <span className="detail-value">7.8%</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Duration:</span>
@@ -189,7 +189,7 @@ const LenderDashboard = () => {
             <div className="funding-progress">
               <div className="progress-header">
                 <span>Funding Progress</span>
-                <span>$3,200 / $5,000</span>
+                <span>Rs. 3,200 / 5,000</span>
               </div>
               <div className="progress-bar">
                 <div className="progress-fill" style={{width: '64%'}}></div>
@@ -202,9 +202,9 @@ const LenderDashboard = () => {
           <div className="loan-card">
             <div className="loan-header">
               <div className="farmer-info">
-                <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiMyRDlDREIiLz4KPHRleHQgeD0iMjAiIHk9IjI2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJ3aGl0ZSIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9ImJvbGQiPkFSPC90ZXh0Pgo8L3N2Zz4K" alt="Ana Rodriguez" />
+                {/* <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiMyRDlDREIiLz4KPHRleHQgeD0iMjAiIHk9IjI2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJ3aGl0ZSIgZm9udC1zaXplPSIxNiIgZm9udC13ZWlnaHQ9ImJvbGQiPkFSPC90ZXh0Pgo8L3N2Zz4K" alt="Ana Rodriguez" /> */}
                 <div>
-                  <div className="farmer-name">Ana Rodriguez</div>
+                  <div className="farmer-name">Shoumik Trivedi</div>
                   <div className="farmer-status">
                     <span className="kyc-badge">KYC Verified</span>
                     <span className="farmer-type">Verified Farmer</span>
@@ -221,11 +221,11 @@ const LenderDashboard = () => {
             <div className="loan-details">
               <div className="detail-row">
                 <span className="detail-label">Loan Amount:</span>
-                <span className="detail-value">$1,800</span>
+                <span className="detail-value">Rs. 1,800</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Interest Rate:</span>
-                <span className="detail-value">9.2% APR</span>
+                <span className="detail-value">9.2%</span>
               </div>
               <div className="detail-row">
                 <span className="detail-label">Duration:</span>
@@ -236,7 +236,7 @@ const LenderDashboard = () => {
             <div className="funding-progress">
               <div className="progress-header">
                 <span>Funding Progress</span>
-                <span>$900 / $1,800</span>
+                <span>Rs. 900 / 1,800</span>
               </div>
               <div className="progress-bar">
                 <div className="progress-fill" style={{width: '50%'}}></div>
@@ -263,13 +263,13 @@ const LenderDashboard = () => {
           
           <div className="table-row">
             <div className="col farmer-col">
-              <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiIGZpbGw9IiNFNUU3RUIiLz4KPHRleHQgeD0iMTYiIHk9IjIxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzc0MTUxIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iYm9sZCI+Q008L3RleHQ+Cjwvc3ZnPgo=" alt="Carlos Mendez" />
+              {/* <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiIGZpbGw9IiNFNUU3RUIiLz4KPHRleHQgeD0iMTYiIHk9IjIxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzc0MTUxIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iYm9sZCI+Q008L3RleHQ+Cjwvc3ZnPgo=" alt="Carlos Mendez" /> */}
               <div>
-                <div className="farmer-name">Carlos Mendez</div>
+                <div className="farmer-name">Shail Shaji</div>
                 <div className="farm-type">Rice Cultivation</div>
               </div>
             </div>
-            <div className="col">$1,500</div>
+            <div className="col">Rs. 1,500</div>
             <div className="col">8.2%</div>
             <div className="col">
               <div className="progress-container">
@@ -287,13 +287,13 @@ const LenderDashboard = () => {
 
           <div className="table-row">
             <div className="col farmer-col">
-              <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiIGZpbGw9IiNFNUU3RUIiLz4KPHRleHQgeD0iMTYiIHk9IjIxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzc0MTUxIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iYm9sZCI+TEM8L3RleHQ+Cjwvc3ZnPgo=" alt="Lisa Chen" />
+              {/* <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIHZpZXdCb3g9IjAgMCAzMiAzMiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiIGZpbGw9IiNFNUU3RUIiLz4KPHRleHQgeD0iMTYiIHk9IjIxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMzc0MTUxIiBmb250LXNpemU9IjEyIiBmb250LXdlaWdodD0iYm9sZCI+TEM8L3RleHQ+Cjwvc3ZnPgo=" alt="Lisa Chen" /> */}
               <div>
-                <div className="farmer-name">Lisa Chen</div>
+                <div className="farmer-name">Shaunak Karve</div>
                 <div className="farm-type">Vegetable Farm</div>
               </div>
             </div>
-            <div className="col">$800</div>
+            <div className="col">Rs. 800</div>
             <div className="col">9.0%</div>
             <div className="col">
               <div className="progress-container">

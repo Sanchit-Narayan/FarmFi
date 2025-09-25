@@ -6,7 +6,7 @@
     flex-wrap: wrap;
   }
   
-  .stats-card {
+  .stat-card {
     background-color: white;
     padding: 20px;
     border-radius: 8px;
@@ -20,6 +20,7 @@
     justify-content: space-between;
     align-items: flex-start;
     margin-bottom: 8px;
+    width: 100%;
   }
   
   .stats-title {

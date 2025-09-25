@@ -4,13 +4,13 @@ import './KYC_admin.css';
 const KYCReviews = () => {
   const kycData = [
     {
-      name: 'Maria Santos',
-      farm: 'Coffee Farm - Brazil',
+      name: 'Sanchit Narayan',
+      farm: 'Coffee Farm - Kerala',
       submitted: '2 days ago',
     },
     {
-      name: 'James Ochieng',
-      farm: 'Maize Farm - Kenya',
+      name: 'Shlok Gawade',
+      farm: 'Wheat Farm - Punjab',
       submitted: '1 day ago',
     },
   ];
