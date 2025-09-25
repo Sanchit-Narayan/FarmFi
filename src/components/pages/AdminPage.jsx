@@ -1,12 +1,12 @@
 import React from 'react';
 import './AdminPage.css';
 
-import Sidebar from '../global/sidebar_admin';
+import Sidebar from '../global/Admin_Components/sidebar_admin';
 import Header from '../global/header_homepage';
-import Stats_admin from '../global/stats_admin';
-import KYC_admin from '../global/KYC_admin';
-import Loan_admin from '../global/Loan_admin';
-import Payment_admin from '../global/Payment_admin';
+import Stats_admin from '../global/Admin_Components/stats_admin';
+import KYC_admin from '../global/Admin_Components/KYC_admin';
+import Loan_admin from '../global/Admin_Components/Loan_admin';
+import Payment_admin from '../global/Admin_Components/Payment_admin';
 
 const AdminPage = () => {
   return (
