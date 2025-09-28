@@ -311,7 +311,7 @@
   gap: 2rem;
 }
 
-.stat-card {
+.stat-card1 {
   text-align: center;
   padding: 2rem;
   background: rgba(255,255,255,0.1);
@@ -320,14 +320,14 @@
   border: 1px solid rgba(255,255,255,0.2);
 }
 
-.stat-card .stat-number {
+.stat-card1 .stat-number1 {
   font-size: 3rem;
   font-weight: 700;
   color: white;
   margin-bottom: 0.5rem;
 }
 
-.stat-card .stat-label {
+.stat-card1 .stat-label1 {
   color: rgba(255,255,255,0.9);
   font-size: 1.1rem;
 }

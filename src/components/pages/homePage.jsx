@@ -122,7 +122,7 @@ const TechnologyStack = () => {
 };
 
 // Statistics Component
-const Statistics = () => {
+const Statistics1 = () => {
   const stats = [
     { number: "5,000+", label: "Verified Farmers", color: "green" },
     { number: "1,200+", label: "Active Lenders", color: "teal" },
@@ -135,9 +135,9 @@ const Statistics = () => {
       <div className="container">
         <div className="stats-grid">
           {stats.map((stat, index) => (
-            <div key={index} className={`stat-card ${stat.color}`}>
-              <div className="stat-number">{stat.number}</div>
-              <div className="stat-label">{stat.label}</div>
+            <div key={index} className={`stat-card1 ${stat.color}`}>
+              <div className="stat-number1">{stat.number}</div>
+              <div className="stat-label1">{stat.label}</div>
             </div>
           ))}
         </div>
@@ -222,7 +222,7 @@ const HomePage = ({ onNavigateToLogin, onNavigateToSignup }) => {
       <HeroSection />
       <PlatformModules />
       <TechnologyStack />
-      <Statistics />
+      <Statistics1 />
       <CTASection />
       <Footer />
     </div>
