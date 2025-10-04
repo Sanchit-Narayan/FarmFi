@@ -1,0 +1,70 @@
+[{
+  "_id": {
+    "$oid": "68e138511dbdc0d297473013"
+  },
+  "userId": "u1",
+  "balance": 5000
+},
+{
+  "_id": {
+    "$oid": "68e138511dbdc0d297473014"
+  },
+  "userId": "u2",
+  "balance": 7000
+},
+{
+  "_id": {
+    "$oid": "68e138511dbdc0d297473015"
+  },
+  "userId": "u3",
+  "balance": 2000
+},
+{
+  "_id": {
+    "$oid": "68e138511dbdc0d297473016"
+  },
+  "userId": "u4",
+  "balance": 10000
+},
+{
+  "_id": {
+    "$oid": "68e138511dbdc0d297473017"
+  },
+  "userId": "u5",
+  "balance": 1500
+},
+{
+  "_id": {
+    "$oid": "68e138511dbdc0d297473018"
+  },
+  "userId": "u6",
+  "balance": 50000
+},
+{
+  "_id": {
+    "$oid": "68e138511dbdc0d297473019"
+  },
+  "userId": "u7",
+  "balance": 75000
+},
+{
+  "_id": {
+    "$oid": "68e138511dbdc0d29747301a"
+  },
+  "userId": "u8",
+  "balance": 60000
+},
+{
+  "_id": {
+    "$oid": "68e138511dbdc0d29747301b"
+  },
+  "userId": "u9",
+  "balance": 0
+},
+{
+  "_id": {
+    "$oid": "68e138511dbdc0d29747301c"
+  },
+  "userId": "u10",
+  "balance": 0
+}]

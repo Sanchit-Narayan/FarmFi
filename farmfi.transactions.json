@@ -1,0 +1,80 @@
+[{
+  "_id": "t1",
+  "userId": "u6",
+  "type": "fund",
+  "amount": 20000,
+  "loanId": "l2",
+  "date": "2025-01-10"
+},
+{
+  "_id": "t2",
+  "userId": "u7",
+  "type": "fund",
+  "amount": 2500,
+  "loanId": "l4",
+  "date": "2025-01-12"
+},
+{
+  "_id": "t3",
+  "userId": "u8",
+  "type": "fund",
+  "amount": 2500,
+  "loanId": "l4",
+  "date": "2025-01-12"
+},
+{
+  "_id": "t4",
+  "userId": "u2",
+  "type": "repay",
+  "amount": 3000,
+  "loanId": "l2",
+  "date": "2025-02-01"
+},
+{
+  "_id": "t5",
+  "userId": "u4",
+  "type": "repay",
+  "amount": 5000,
+  "loanId": "l4",
+  "date": "2025-02-15"
+},
+{
+  "_id": "t6",
+  "userId": "u6",
+  "type": "fund",
+  "amount": 18000,
+  "loanId": "l6",
+  "date": "2025-03-01"
+},
+{
+  "_id": "t7",
+  "userId": "u7",
+  "type": "fund",
+  "amount": 25000,
+  "loanId": "l7",
+  "date": "2025-03-05"
+},
+{
+  "_id": "t8",
+  "userId": "u8",
+  "type": "fund",
+  "amount": 8000,
+  "loanId": "l8",
+  "date": "2025-03-10"
+},
+{
+  "_id": "t9",
+  "userId": "u2",
+  "type": "repay",
+  "amount": 4000,
+  "loanId": "l2",
+  "date": "2025-03-20"
+},
+{
+  "_id": "t10",
+  "userId": "u1",
+  "type": "repay",
+  "amount": 2000,
+  "loanId": "l6",
+  "date": "2025-03-25"
+}]
