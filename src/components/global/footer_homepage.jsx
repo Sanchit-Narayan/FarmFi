@@ -3,8 +3,8 @@ import './footer_homepage.css';
 
 const Footer = () => {
     return (
-      <footer className="footer">
-        <div className="container">
+      <footer className="footer1">
+        <div className="container1">
           <div className="footer-content">
             <div className="footer-brand">
               <div className="logo">

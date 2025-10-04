@@ -1,11 +1,11 @@
-.container {
+.container1 {
     max-width: 1200px;
     margin: 0 auto;
     padding: 0 20px;
   }
   
 
-.footer {
+.footer1 {
     background: #1E293B;
     color: white;
     padding: 60px 40px 20px; /* Added horizontal padding */
