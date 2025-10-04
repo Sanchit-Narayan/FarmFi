@@ -5,7 +5,7 @@ import LoginPage from "./components/pages/loginPage";
 import SignUpPage from "./components/pages/signUpPage";
 import FarmerDashboard from "./components/pages/farmerDashboard"; 
 import LenderDashboard from "./components/pages/lenderDashboard"; 
-import AdminPage from "./components/pages/AdminPage";
+import AdminLanding from "./components/pages/Admin_LandingPage";
 import "./App.css";
 
 function App() {
@@ -37,7 +37,7 @@ function App() {
           {/* Extra pages */}
           <Route path="/farmers" element={<FarmerDashboard />} />
           <Route path="/lenders" element={<LenderDashboard />} />
-          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin" element={<AdminLanding />} />
         </Routes>
       </Router>
     </div>
