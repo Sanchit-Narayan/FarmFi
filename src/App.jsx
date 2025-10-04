@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import HomePage from "./components/pages/homePage";
 import LoginPage from "./components/pages/loginPage";
 import SignUpPage from "./components/pages/signUpPage";
-import FarmerDashboard from "./components/pages/farmerDashboard"; 
+import FarmerLanding from "./components/pages/Farmer_LandingPage"; 
 import LenderDashboard from "./components/pages/lenderDashboard"; 
 import AdminLanding from "./components/pages/Admin_LandingPage";
 import "./App.css";
@@ -35,7 +35,7 @@ function App() {
           />
 
           {/* Extra pages */}
-          <Route path="/farmers" element={<FarmerDashboard />} />
+          <Route path="/farmers" element={<FarmerLanding />} />
           <Route path="/lenders" element={<LenderDashboard />} />
           <Route path="/admin" element={<AdminLanding />} />
         </Routes>

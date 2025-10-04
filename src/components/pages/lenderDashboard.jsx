@@ -1,6 +1,6 @@
 // src/components/pages/lenderDashboard.jsx
 import React, { useState } from 'react';
-import '../../components/global/lenderDashboard.css';
+import './lenderDashboard.css';
 import Header from '../global/header_homepage.jsx';
 
 const LenderDashboard = () => {
