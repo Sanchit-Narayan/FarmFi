@@ -1,20 +1,33 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import InputField from '../global/inputField';
 import Header from '../global/header_homepage';
 import './loginPage.css';
 
 const LoginPage = () => {
+  const navigate = useNavigate();
   const [activeRole, setActiveRole] = useState('Lender');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
   const handleSignUpClick = () => {
     console.log('Navigate to signup page');
-    window.location.href = '/signup';
+    navigate('/signup');
   };
 
   const handleSubmit = () => {
     console.log('Login attempt:', { activeRole, email, password });
+    
+    // Add your authentication logic here (API calls, validation, etc.)
+    // For now, we'll navigate based on the active role
+    
+    if (activeRole === 'Farmer') {
+      navigate('/farmer-dashboard');
+    } else if (activeRole === 'Lender') {
+      navigate('/lender-dashboard');
+    } else if (activeRole === 'Admin') {
+      navigate('/admin-dashboard');
+    }
   };
 
   return (

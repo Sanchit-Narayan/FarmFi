@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import InputField from '../global/inputField';
 import Header from '../global/header_homepage';
 import './SignUpPage.css';
 
 const SignUpPage = () => {
+  const navigate = useNavigate();
   const [activeRole, setActiveRole] = useState('Lender');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -21,6 +23,14 @@ const SignUpPage = () => {
     }
 
     console.log('Sign up attempt:', { activeRole, username, password, confirmPassword });
+
+    if (activeRole === 'Farmer') {
+      navigate('/farmer-dashboard');
+    } else if (activeRole === 'Lender') {
+      navigate('/lender-dashboard');
+    } else if (activeRole === 'Admin') {
+      navigate('/admin-dashboard');
+    }
   };
 
   const handleBackToLogin = () => {

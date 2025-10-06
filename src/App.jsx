@@ -6,6 +6,9 @@ import SignUpPage from "./components/pages/signUpPage";
 import FarmerLanding from "./components/pages/Farmer_LandingPage"; 
 import LenderLanding from "./components/pages/Lender_LandingPage"; 
 import AdminLanding from "./components/pages/Admin_LandingPage";
+import FarmerDashboard from "./components/pages/farmerDashboard"; // Add these imports
+import LenderDashboard from "./components/pages/lenderDashboard";
+import AdminPage from "./components/pages/AdminPage";
 import "./App.css";
 
 function App() {
@@ -25,19 +28,18 @@ function App() {
           />
 
           {/* Auth */}
-          <Route
-            path="/login"
-            element={<LoginPage />}
-          />
-          <Route
-            path="/signup"
-            element={<SignUpPage />}
-          />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignUpPage />} />
 
-          {/* Extra pages */}
+          {/* Landing pages */}
           <Route path="/farmers" element={<FarmerLanding />} />
           <Route path="/lenders" element={<LenderLanding />} />
           <Route path="/admin" element={<AdminLanding />} />
+          
+          {/* Dashboard pages */}
+          <Route path="/farmer-dashboard" element={<FarmerDashboard />} />
+          <Route path="/lender-dashboard" element={<LenderDashboard />} />
+          <Route path="/admin-dashboard" element={<AdminPage />} />
         </Routes>
       </Router>
     </div>
