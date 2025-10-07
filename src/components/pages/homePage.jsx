@@ -2,9 +2,11 @@ import React from 'react';
 import './homePage.css';
 import Header from '../global/header_homepage';
 import Footer from '../global/footer_homepage';
+import { useNavigate } from "react-router-dom";
 
 // Hero Section Component
 const HeroSection = () => {
+  const navigate = useNavigate();
   return (
     <section className="hero">
       <div className="container">
@@ -21,16 +23,16 @@ const HeroSection = () => {
               agricultural growth.
             </p>
             <div className="hero-buttons">
-              <button className="btn-farmer">
+              <button className="btn-farmer" onClick={() => navigate("/login")}>
                 <span>✓</span> I'm a Farmer
               </button>
-              <button className="btn-lender">
+              <button className="btn-lender" onClick={() => navigate("/login")}>
                 <span>→</span> I'm a Lender
               </button>
             </div>
           </div>
           <div className="hero-image">
-            <div className="farmer-card">
+            <div className="farmer-card1">
               <div className="farmer-photo"></div>
               <div className="stats">
                 <div className="stat">
@@ -149,14 +151,15 @@ const Statistics1 = () => {
 
 // CTA Section Component
 const CTASection = () => {
+  const navigate = useNavigate();
   return (
     <section className="cta-section">
       <div className="container">
         <h2>Ready to Transform Agriculture?</h2>
         <p>Join thousands of farmers and lenders already using FarmFi to create sustainable agricultural growth.</p>
         <div className="cta-buttons">
-          <button className="btn-primary">Start as Farmer</button>
-          <button className="btn-secondary">Become a Lender</button>
+          <button className="btn-primary" onClick={() => navigate("/login")}>Start as Farmer</button>
+          <button className="btn-secondary" onClick={() => navigate("/login")}>Become a Lender</button>
         </div>
       </div>
     </section>

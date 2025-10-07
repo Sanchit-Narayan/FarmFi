@@ -1,8 +1,9 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import "./header_homepage.css";
 
-const Header = ({ onNavigateToLogin, onNavigateToSignup }) => {
+function Header() {
+  const navigate = useNavigate();
   return (
     <header className="header">
       <div className="container">
@@ -23,13 +24,13 @@ const Header = ({ onNavigateToLogin, onNavigateToSignup }) => {
 
         {/* Actions (Auth buttons) */}
         <div className="nav-actions">
-          <button className="btn-secondary" onClick={onNavigateToLogin}>
-            Sign In
-          </button>
-          <button className="btn-primary" onClick={onNavigateToSignup}>
-            Get Started
-          </button>
-        </div>
+  <button className="btn-secondary" onClick={() => navigate("/login")}>
+    Sign In
+  </button>
+  <button className="btn-primary" onClick={() => navigate("/signup")}>
+    Get Started
+  </button>
+</div>
       </div>
     </header>
   );

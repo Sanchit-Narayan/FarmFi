@@ -19,11 +19,11 @@ const ActiveLoans = () => {
           <div className="loan-details">
             <div className="loan-detail">
               <span className="label">Amount:</span>
-              <span className="value">$3,000</span>
+              <span className="value">Rs. 3,000</span>
             </div>
             <div className="loan-detail">
               <span className="label">Remaining:</span>
-              <span className="value">$1,200</span>
+              <span className="value">Rs. 1,200</span>
             </div>
             <div className="loan-detail">
               <span className="label">Due Date:</span>
@@ -52,11 +52,11 @@ const ActiveLoans = () => {
           <div className="loan-details">
             <div className="loan-detail">
               <span className="label">Amount:</span>
-              <span className="value">$2,000</span>
+              <span className="value">Rs. 2,000</span>
             </div>
             <div className="loan-detail">
               <span className="label">Remaining:</span>
-              <span className="value">$800</span>
+              <span className="value">Rs. 800</span>
             </div>
             <div className="loan-detail">
               <span className="label">Due Date:</span>

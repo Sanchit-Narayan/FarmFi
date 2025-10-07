@@ -27,6 +27,7 @@ function App() {
 
           {/* KYC Verification Section */}
           <KYCVerification />
+
         </div>
       </main>
     </div>

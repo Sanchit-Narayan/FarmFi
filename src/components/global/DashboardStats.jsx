@@ -13,7 +13,7 @@ const DashboardStats = () => {
       <div className="stats-card">
         <div className="stats-content">
           <div className="stats-label">Total Borrowed</div>
-          <div className="stats-value">$5,000</div>
+          <div className="stats-value">Rs. 5,000</div>
         </div>
         <div className="stats-icon dollar">$</div>
       </div>

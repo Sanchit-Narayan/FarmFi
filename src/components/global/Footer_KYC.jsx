@@ -1,7 +1,6 @@
-
 import React from 'react';
 
-export const Footer = () => {
+export default function Footer() {
   const styles = {
     footer: {
       backgroundColor: '#1a252f',

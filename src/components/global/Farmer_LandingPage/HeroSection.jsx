@@ -21,7 +21,7 @@ return (
             <p className="farmer-location">New Gujarat Farm</p>
             </div>
             <div className="farmer-stat">
-            <p className="stat-value">$1.8m+</p>
+            <p className="stat-value">Rs. 1.8m+</p>
             <p className="stat-label">funded</p>
             </div>
         </div>

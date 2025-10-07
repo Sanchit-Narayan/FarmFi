@@ -1,6 +1,6 @@
 import React from 'react';
 
-const KYCVerification = () => {
+const KYCVerification1 = () => {
   return (
     <section className="section">
       <h2 className="section-title">KYC Verification</h2>
@@ -30,4 +30,4 @@ const KYCVerification = () => {
   );
 };
 
-export default KYCVerification;
+export default KYCVerification1;

@@ -9,6 +9,7 @@ import AdminLanding from "./components/pages/Admin_LandingPage";
 import FarmerDashboard from "./components/pages/farmerDashboard"; // Add these imports
 import LenderDashboard from "./components/pages/lenderDashboard";
 import AdminPage from "./components/pages/AdminPage";
+import KYCVerificationPage from "./components/pages/KYCVerificationPage";
 import "./App.css";
 
 function App() {
@@ -53,6 +54,8 @@ function App() {
                 <SignUpPage/>
             } /> 
 
+          <Route path="/kyc-verification" element={<KYCVerificationPage />} />  
+          
           {/* Auth */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignUpPage />} />
