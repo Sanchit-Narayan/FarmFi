@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Lender_LandingPage.css';
 
 import Header from '../global/header_homepage';
@@ -11,9 +12,14 @@ import ReadySection from '../global/Lender_LandingPage/ReadySection';
 import Footer from '../global/footer_homepage';
 
 const LenderLanding = () => {
+    const navigate = useNavigate();
+    
     return (
         <div className="app">
-        <Header />
+        <Header 
+            onNavigateToLogin={() => navigate('/login')} 
+            onNavigateToSignup={() => navigate('/signup')} 
+        />
         <HeroSection />
         <WhyLendSection />
         <LoanOpportunities />

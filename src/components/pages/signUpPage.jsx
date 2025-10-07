@@ -35,6 +35,7 @@ const SignUpPage = () => {
 
   const handleBackToLogin = () => {
     console.log('Navigate back to login');
+    navigate("/login");
   };
 
   return (

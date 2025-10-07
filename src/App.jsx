@@ -27,6 +27,32 @@ function App() {
             }
           />
 
+          {/* Farmer
+
+          <Route 
+            path="/farmers" 
+            element={
+              <FarmerDashboard
+                onNavigateToLogin={() => (window.location.href = "/login")}
+                onNavigateToSignup={() => (window.location.href = "/signup")}
+              />
+            }
+          />
+
+          {/* Lender */}
+
+          <Route 
+            path="/login" 
+            element={
+              <LoginPage/>
+            } /> 
+
+            <Route 
+              path="/signup" 
+              element={
+                <SignUpPage/>
+            } /> 
+
           {/* Auth */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignUpPage />} />

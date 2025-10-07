@@ -1,6 +1,6 @@
 import React from 'react';
 import './homePage.css';
-import HeaderHomepage from '../global/header_homepage';
+import Header from '../global/header_homepage';
 import Footer from '../global/footer_homepage';
 
 // Hero Section Component
@@ -167,7 +167,7 @@ const CTASection = () => {
 const HomePage = ({ onNavigateToLogin, onNavigateToSignup }) => {
   return (
     <div className="homepage">
-      <HeaderHomepage 
+      <Header 
         onNavigateToLogin={onNavigateToLogin} 
         onNavigateToSignup={onNavigateToSignup} 
       />

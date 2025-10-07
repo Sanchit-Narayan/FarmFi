@@ -34,7 +34,7 @@ const LoginPage = () => {
     <div className="app">
       <Header />   {/* stays on top, sticky works */}
   
-      <div className="login-page">
+      <div className="login-page1">
         <div className="login-container">
           {/* Logo and Title */}
           <div className="login-header">
