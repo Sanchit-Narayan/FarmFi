@@ -1,6 +1,6 @@
 import React from 'react';
 import "./farmerDashboard.css";
-import Header from '../global/header_homepage.jsx';
+import Header_KYC from '../global/Header_KYC.jsx';
 import DashboardStats from '../global/DashboardStats.jsx';
 import ActiveLoans from '../global/ActiveLoans.jsx';
 import KYCVerification from '../global/KYCVerification.jsx';
@@ -9,7 +9,7 @@ import '../../App.css';
 function App() {
   return (
     <div className="app">
-      <Header />
+      <Header_KYC />
       
       <main className="main">
         <div className="container">
