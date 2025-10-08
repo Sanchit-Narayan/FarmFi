@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import InputField from '../global/inputField';
 import Header from '../global/header_homepage';
 import './loginPage.css';
@@ -7,33 +8,51 @@ import './loginPage.css';
 const LoginPage = () => {
   const navigate = useNavigate();
   const [activeRole, setActiveRole] = useState('Lender');
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
   const handleSignUpClick = () => {
-    console.log('Navigate to signup page');
     navigate('/signup');
   };
 
-  const handleSubmit = () => {
-    console.log('Login attempt:', { activeRole, email, password });
-    
-    // Add your authentication logic here (API calls, validation, etc.)
-    // For now, we'll navigate based on the active role
-    
-    if (activeRole === 'Farmer') {
-      navigate('/farmer-dashboard');
-    } else if (activeRole === 'Lender') {
-      navigate('/lender-dashboard');
-    } else if (activeRole === 'Admin') {
-      navigate('/admin-dashboard');
+  const handleSubmit = async () => {
+    console.log('Login attempt:', { activeRole, username, password });
+
+    try {
+      const { data: users } = await axios.get(
+        'https://68e65e8e21dd31f22cc54be2.mockapi.io/users'
+      );
+
+      // Find user by username
+      const user = users.find((u) => u.username === username);
+
+      if (!user) {
+        alert('No user found with this username!');
+        return;
+      }
+
+      if (user.password === password && user.role === activeRole) {
+        alert(`Welcome back, ${user.username}!`);
+        if (activeRole === 'Farmer') {
+          navigate('/farmer-dashboard');
+        } else if (activeRole === 'Lender') {
+          navigate('/lender-dashboard');
+        } else if (activeRole === 'Admin') {
+          navigate('/admin-dashboard');
+        }
+      } else {
+        alert('Invalid credentials or role!');
+      }
+    } catch (error) {
+      console.error('Error during login:', error);
+      alert('Something went wrong! Please try again later.');
     }
   };
 
   return (
     <div className="app">
-      <Header />   {/* stays on top, sticky works */}
-  
+      <Header />
+
       <div className="login-page1">
         <div className="login-container">
           {/* Logo and Title */}
@@ -52,7 +71,8 @@ const LoginPage = () => {
             </div>
             <p className="login-subtitle">Sign in to your account</p>
           </div>
-  
+
+          {/* Role Selector */}
           <div className="role-selector">
             {['Farmer', 'Lender', 'Admin'].map((role) => (
               <button
@@ -64,16 +84,17 @@ const LoginPage = () => {
               </button>
             ))}
           </div>
-  
+
+          {/* Login Form */}
           <div className="login-form">
             <InputField
-              type="email"
-              placeholder="Email address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="text"
+              placeholder="Username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
               required
             />
-  
+
             <InputField
               type="password"
               placeholder="Password"
@@ -81,23 +102,21 @@ const LoginPage = () => {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
-  
+
             <button onClick={handleSubmit} className="login-button">
               Sign In
             </button>
           </div>
-  
+
           <div className="login-footer">
             <p className="role-indicator">
               Signing in as: <span className="current-role">{activeRole}</span>
             </p>
-  
-            <button className="forgot-password">
-              Forgot your password?
-            </button>
-  
+
+            <button className="forgot-password">Forgot your password?</button>
+
             <p className="signup-link">
-              Don't have an account?{' '}
+              Don’t have an account?{' '}
               <button className="signup-button" onClick={handleSignUpClick}>
                 Sign up
               </button>
@@ -107,7 +126,6 @@ const LoginPage = () => {
       </div>
     </div>
   );
-  
 };
 
 export default LoginPage;
