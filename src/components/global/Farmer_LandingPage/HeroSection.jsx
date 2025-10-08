@@ -1,4 +1,8 @@
-const Hero = () => {
+import React from 'react';
+import { useNavigate } from "react-router-dom";
+
+const Hero = ({ scrollToSection }) => {
+    const navigate = useNavigate();
 return (
     <section className="hero1">
     <div className="container1">
@@ -11,8 +15,8 @@ return (
             FarmFi helps farmers access affordable loans, track their farm progress, and build financial stability. Join thousands of farmers growing their businesses with us.
         </p>
         <div className="hero-buttons">
-            <button className="btn-primary-large">Apply for a Loan</button>
-            <button className="btn-secondary-large">Learn More</button>
+            <button className="btn-primary-large" onClick={() => navigate("/login")}>Apply for a Loan</button>
+            <button className="btn-secondary-large" onClick={scrollToSection}>Learn More</button>
         </div>
         <div className="farmer-card">
             <img src="https://i.pravatar.cc/50?img=33" alt="Farmer" className="farmer-avatar" />

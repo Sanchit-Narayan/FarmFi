@@ -1,17 +1,17 @@
 const SuccessStories = () => {
 const stories = [
     {
-    name: "Catherine Wilson",
+    name: "Shlok Gawade",
     quote: "I went from 2 to 8 acres thanks to the funding I received from FarmFi. The repayment terms were flexible and fair.",
     rating: 5
     },
     {
-    name: "David Clark",
+    name: "Shaunak Karve",
     quote: "FarmFi made getting a loan easy and quick. I was worried how I was going to buy new farm equipment but the investors came through for me.",
     rating: 5
     },
     {
-    name: "Sophia Martinez",
+    name: "Shail Shaji",
     quote: "Investing through FarmFi has been fantastic. I saw my first return within 3 months and the process was transparent and straightforward.",
     rating: 5
     }

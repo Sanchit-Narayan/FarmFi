@@ -1,24 +1,24 @@
 const LoanOpportunities = () => {
 const loans = [
     {
-    name: "Sarah Johnson",
-    amount: "$5,000",
+    name: "Sanchit Narayan",
+    amount: "Rs. 5,000",
     purpose: "Equipment",
     grade: "A",
     term: "12 months",
     funded: "65%"
     },
     {
-    name: "Michael Rodriguez",
-    amount: "$8,000",
+    name: "Shlok Gawade",
+    amount: "Rs. 8,000",
     purpose: "Expansion",
     grade: "B",
     term: "18 months",
     funded: "42%"
     },
     {
-    name: "Emma Thompson",
-    amount: "$7,500",
+    name: "Shoumik Trivedi",
+    amount: "Rs. 7,500",
     purpose: "Seed Purchase",
     grade: "A",
     term: "9 months",

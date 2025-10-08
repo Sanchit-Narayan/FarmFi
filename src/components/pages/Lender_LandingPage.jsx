@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Lender_LandingPage.css';
 
@@ -12,6 +12,7 @@ import ReadySection from '../global/Lender_LandingPage/ReadySection';
 import Footer from '../global/footer_homepage';
 
 const LenderLanding = () => {
+    const howItWorksRef1 = useRef(null);
     const navigate = useNavigate();
     
     return (
@@ -20,10 +21,10 @@ const LenderLanding = () => {
             onNavigateToLogin={() => navigate('/login')} 
             onNavigateToSignup={() => navigate('/signup')} 
         />
-        <HeroSection />
+        <HeroSection scrollToSection={() => howItWorksRef1.current?.scrollIntoView({ behavior: 'smooth' })}/>
         <WhyLendSection />
         <LoanOpportunities />
-        <HowItWorks />
+        <HowItWorks ref={howItWorksRef1}/>
         <SuccessStories />
         <ReadySection />
         <Footer />

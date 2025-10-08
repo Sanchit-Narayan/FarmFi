@@ -1,4 +1,7 @@
-const HeroSection = () => {
+import React from 'react';
+import { useNavigate } from "react-router-dom";
+const HeroSection = ({ scrollToSection }) => {
+    const navigate = useNavigate();
 return (
     <section className="hero2">
     <div className="container2">
@@ -10,12 +13,12 @@ return (
             Every loan you make empowers a farmer and contributes to a greener future for the planet.
         </p>
         <div className="hero-actions">
-            <button className="btn-primary btn-large">Invest Now</button>
-            <button className="btn-ghost">Learn more</button>
+            <button className="btn-primary btn-large" onClick={() => navigate("/signup")}>Invest Now</button>
+            <button className="btn-ghost" onClick={scrollToSection}>Learn more</button>
         </div>
         <div className="stats2">
             <div className="stat-item">
-            <div className="stat-value">$2.5M+</div>
+            <div className="stat-value">Rs. 2.5M+</div>
             <div className="stat-label">Total Funded Loans</div>
             </div>
             <div className="stat-item">

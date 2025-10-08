@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import './Farmer_LandingPage.css';
 
 import Header from '../global/header_homepage';
@@ -9,12 +9,13 @@ import SuccessStories from '../global/Farmer_LandingPage/SuccessStories';
 import Footer from '../global/footer_homepage';
 
 const FarmerLanding = () => {
+  const howItWorksRef = useRef(null);
     return (
       <div className="app">
     <Header />
-      <Hero />
+      <Hero scrollToSection={() => howItWorksRef.current?.scrollIntoView({ behavior: 'smooth' })}/>
       <Features />
-      <HowItWorks />
+      <HowItWorks ref={howItWorksRef}/>
       <SuccessStories />
       <Footer />
     </div>

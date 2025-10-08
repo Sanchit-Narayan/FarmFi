@@ -1,4 +1,8 @@
-const HowItWorks = () => {
+import React, { forwardRef } from 'react';
+import { useNavigate } from "react-router-dom";
+
+const HowItWorks = forwardRef((props, ref) => {
+    const navigate = useNavigate();
 const steps = [
     {
     number: 1,
@@ -23,7 +27,7 @@ const steps = [
 ];
 
 return (
-    <section className="how-it-works">
+    <section ref={ref} className="how-it-works">
     <div className="container">
         <h2 className="section-title">How Lending Works</h2>
         <div className="steps">
@@ -37,10 +41,10 @@ return (
             </div>
         ))}
         </div>
-        <button className="btn-primary2">Start Now</button>
+        <button className="btn-primary2" onClick={() => navigate("/login")}>Start Now</button>
     </div>
     </section>
 );
-};
+});
 
 export default HowItWorks;

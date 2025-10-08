@@ -12,7 +12,7 @@ return (
         </div>
         <div className="impact-stats">
         <div className="impact-stat">
-            <div className="impact-value">$3.5M+</div>
+            <div className="impact-value">Rs. 3.5M+</div>
             <div className="impact-label">Total Amount Lent</div>
         </div>
         <div className="impact-stat">

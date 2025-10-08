@@ -2,20 +2,20 @@ const SuccessStories = () => {
 const testimonials = [
     {
     quote: "FarmFi helped me expand my wheat farming operation. Their affordable loan and simple application process was exactly what I needed for my farm without dealing with complicated paperwork.",
-    name: "Sarah Johnson",
-    location: "Texas, USA",
+    name: "Sanchit Narayan",
+    location: "Thane, Maharashtra",
     avatar: "https://i.pravatar.cc/50?img=45"
     },
     {
     quote: "The progress tracking tools are amazing. I can now track my expenses and revenue in one place. FarmFi provided financing that matched exactly my farming cycle.",
-    name: "Michael Rodriguez",
-    location: "California, USA",
+    name: "Shlok Gawade",
+    location: "Punjab",
     avatar: "https://i.pravatar.cc/50?img=12"
     },
     {
     quote: "I was skeptical at first, but FarmFi changed my farm finances. I can now track my expenses and make better decisions based on real data.",
-    name: "Emma Thompson",
-    location: "Ontario, Canada",
+    name: "Shoumik Trivedi",
+    location: "Kerala",
     avatar: "https://i.pravatar.cc/50?img=47"
     }
 ];
