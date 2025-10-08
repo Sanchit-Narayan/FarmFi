@@ -9,7 +9,7 @@ export default function Header_KYC() {
     logoIcon: { backgroundColor: '#27ae60', width: '36px', height: '36px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' },
     nav: { display: 'flex', gap: '2rem', alignItems: 'center' },
     navLink: { color: 'white', textDecoration: 'none', fontSize: '0.95rem' },
-    kycBtn: { backgroundColor: '#27ae60', color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.9rem', fontWeight: '500', textDecoration: 'none' },
+    kycBtn: { color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.9rem', fontWeight: '500', textDecoration: 'none' },
     userMenu: { cursor: 'pointer', color: 'white' },
   };
 
@@ -22,17 +22,14 @@ export default function Header_KYC() {
         </div>
 
         <nav style={styles.nav}>
-          <a href="#" style={styles.navLink}>Dashboard</a>
+          <Link to="/farmer-dashboard" style={styles.kycBtn}>Dashboard</Link>
           <a href="#" style={styles.navLink}>Profile</a>
-          {/* <a href="#" style={styles.navLink}>Wallets</a> */}
           <Link to="/my-wallets" style={styles.kycBtn}>Wallets</Link>
-
-          {/* ✅ KYC Button navigates to KYCVerificationPage */}
           <Link to="/kyc-verification" style={styles.kycBtn}>KYC Verification</Link>
         </nav>
 
         <div style={styles.userMenu}>
-          <span>👤 Farmer ▼</span>
+          <span>👤 Farmer </span>
         </div>
       </div>
     </header>

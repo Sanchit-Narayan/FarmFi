@@ -22,8 +22,9 @@ const MyWallets = () => {
 
   return (
     <main className="my-wallets-page">
+      <Header_KYC/>
       <div className="page-container">
-       <Header_KYC/>
+       
         
         <div className="page-header">
           <h1 className="page-title">My Wallets</h1>
