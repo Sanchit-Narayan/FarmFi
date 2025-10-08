@@ -21,15 +21,17 @@ export default function Header_KYC() {
           <span>FarmFi</span>
         </div>
 
+        {/* ✅ Cleaned Navigation Section */}
         <nav style={styles.nav}>
           <Link to="/farmer-dashboard" style={styles.kycBtn}>Dashboard</Link>
-          <a href="#" style={styles.navLink}>Profile</a>
+          {/* <Link to="/farmer-dashboard" style={styles.kycBtn}>Farmer Dashboard</Link> */}
+          <Link to="/dashboard" style={styles.kycBtn}>Profile</Link>
           <Link to="/my-wallets" style={styles.kycBtn}>Wallets</Link>
           <Link to="/kyc-verification" style={styles.kycBtn}>KYC Verification</Link>
         </nav>
 
         <div style={styles.userMenu}>
-          <span>👤 Farmer </span>
+          <span>👤 Farmer</span>
         </div>
       </div>
     </header>
