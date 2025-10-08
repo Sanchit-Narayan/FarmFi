@@ -129,7 +129,7 @@ const Statistics1 = () => {
   const stats = [
     { number: "5,000+", label: "Verified Farmers", color: "green" },
     { number: "1,200+", label: "Active Lenders", color: "teal" },
-    { number: "$2.5M", label: "Total Funded", color: "blue" },
+    { number: "Rs. 2.5M", label: "Total Funded", color: "blue" },
     { number: "98%", label: "Success Rate", color: "purple" }
   ];
 
