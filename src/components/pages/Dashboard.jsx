@@ -1,5 +1,5 @@
 import React from 'react';
-import Header from '../global/Dashboards_comp/Header/Header';
+import Header from '../global/Header_KYC';
 import LoanCard from '../global/Dashboards_comp/LoanCard/LoanCard';
 import FarmPerformance from '../global/Dashboards_comp/FarmPerformance/FarmPerformance';
 import PaymentItem from '../global/Dashboards_comp/PaymentItem/PaymentItem';
@@ -7,7 +7,7 @@ import ResourceItem from '../global/Dashboards_comp/ResourceItem/ResourceItem';
 import Footer from '../global/Dashboards_comp/Footer/Footer';
 import './Dashboard.css';
 
-function Dashboard() {
+function Dashboard1() {
   const activeLoans = [
     {
       id: 1,
@@ -99,4 +99,4 @@ function Dashboard() {
   );
 }
 
-export default Dashboard;
+export default Dashboard1;

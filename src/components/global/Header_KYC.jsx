@@ -23,9 +23,9 @@ export default function Header_KYC() {
 
         {/* ✅ Cleaned Navigation Section */}
         <nav style={styles.nav}>
-          <Link to="/dashboard" style={styles.kycBtn}>Dashboard</Link>
-          <Link to="/farmer-dashboard" style={styles.kycBtn}>Farmer Dashboard</Link>
-          <a href="#" style={styles.navLink}>Profile</a>
+          <Link to="/farmer-dashboard" style={styles.kycBtn}>Dashboard</Link>
+          {/* <Link to="/farmer-dashboard" style={styles.kycBtn}>Farmer Dashboard</Link> */}
+          <Link to="/dashboard" style={styles.kycBtn}>Profile</Link>
           <Link to="/my-wallets" style={styles.kycBtn}>Wallets</Link>
           <Link to="/kyc-verification" style={styles.kycBtn}>KYC Verification</Link>
         </nav>
