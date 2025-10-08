@@ -65,7 +65,6 @@ const TransactionHistory = () => {
               placeholder="Search transactions..." 
               className="search-input"
             />
-            <span className="search-icon">🔍</span>
           </div>
           <button className="filter-button">
             <span>🔽</span> Filter
