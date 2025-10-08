@@ -1,0 +1,114 @@
+.my-wallets-page {
+  flex: 1;
+  padding: 2rem;
+  background-color: #f5f7fa;
+}
+
+.page-container {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+}
+
+.page-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #2d3748;
+}
+
+.wallets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.wallet-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.add-wallet {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.add-wallet-button {
+  flex: 1;
+  background-color: white;
+  border: 2px dashed #cbd5e0;
+  border-radius: 12px;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-align: center;
+}
+
+.add-wallet-button:hover {
+  border-color: #4299e1;
+  background-color: #f7fafc;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.add-wallet-icon {
+  width: 60px;
+  height: 60px;
+  background-color: #edf2f7;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+}
+
+.add-wallet-label {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.add-wallet-description {
+  font-size: 0.85rem;
+  color: #718096;
+  max-width: 200px;
+}
+
+.create-wallet-btn {
+  padding: 0.8rem;
+  background-color: #4299e1;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.create-wallet-btn:hover {
+  background-color: #3182ce;
+}
+
+@media (max-width: 768px) {
+  .my-wallets-page {
+    padding: 1rem;
+  }
+
+  .wallets-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+  }
+}
