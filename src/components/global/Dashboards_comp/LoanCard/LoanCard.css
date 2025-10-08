@@ -1,0 +1,91 @@
+.loan-card {
+  background-color: #f8f9fa;
+  padding: 1.25rem;
+  border-radius: 10px;
+  margin-bottom: 1rem;
+}
+
+.loan-card:last-child {
+  margin-bottom: 0;
+}
+
+.loan-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.loan-card h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.loan-due {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.loan-amount {
+  text-align: right;
+}
+
+.loan-amount > div:first-child {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.interest-rate {
+  font-size: 0.85rem;
+  color: #dc3545;
+}
+
+.interest-green {
+  color: #28a745;
+}
+
+.loan-progress {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  margin-bottom: 0.5rem;
+}
+
+.progress-label {
+  font-weight: 500;
+}
+
+.progress-amount {
+  color: #666;
+}
+
+.progress-bar {
+  height: 8px;
+  background-color: #e9ecef;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #28a745;
+  transition: width 0.3s ease;
+}
+
+.payment-btn {
+  width: 100%;
+  padding: 0.75rem;
+  background-color: #d4edda;
+  color: #155724;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.payment-btn:hover {
+  background-color: #c3e6cb;
+}

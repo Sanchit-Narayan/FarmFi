@@ -11,6 +11,7 @@ import LenderDashboard from "./components/pages/lenderDashboard";
 import AdminPage from "./components/pages/AdminPage";
 import KYCVerificationPage from "./components/pages/KYCVerificationPage";
 import MyWallets from "./components/pages/MyWallets";
+import Dashboard from "./components/pages/Dashboard";
 import "./App.css";
 
 function App() {
@@ -57,7 +58,7 @@ function App() {
 
           <Route path="/kyc-verification" element={<KYCVerificationPage />} /> 
           <Route path="/my-wallets" element={<MyWallets />} /> 
-          
+          <Route path="/dashboard" element={<Dashboard />} /> 
           {/* Auth */}
           <Route path="/login" element={<LoginPage />} />
           <Route path="/signup" element={<SignUpPage />} />

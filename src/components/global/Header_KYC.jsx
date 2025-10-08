@@ -22,7 +22,7 @@ export default function Header_KYC() {
         </div>
 
         <nav style={styles.nav}>
-          <a href="#" style={styles.navLink}>Dashboard</a>
+           <Link to="/dashboard" style={styles.kycBtn}>Dashboard</Link>
           <a href="#" style={styles.navLink}>Profile</a>
           {/* <a href="#" style={styles.navLink}>Wallets</a> */}
           <Link to="/my-wallets" style={styles.kycBtn}>Wallets</Link>
