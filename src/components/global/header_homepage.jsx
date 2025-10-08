@@ -5,8 +5,8 @@ import "./header_homepage.css";
 function Header() {
   const navigate = useNavigate();
   return (
-    <header className="header">
-      <div className="container">
+    <header className="header-1">
+      <div className="container-1">
         {/* Logo / Brand */}
         <div className="nav-brand">
           <div className="logo">
