@@ -23,11 +23,12 @@ export default function Header_KYC() {
 
         <nav style={styles.nav}>
           <a href="#" style={styles.navLink}>Dashboard</a>
-          <a href="#" style={styles.navLink}>My Loans</a>
-          <a href="#" style={styles.navLink}>Apply</a>
+          <a href="#" style={styles.navLink}>Profile</a>
+          {/* <a href="#" style={styles.navLink}>Wallets</a> */}
+          <Link to="/my-wallets" style={styles.kycBtn}>Wallets</Link>
 
           {/* ✅ KYC Button navigates to KYCVerificationPage */}
-          <Link to="/kyc-verification" style={styles.kycBtn}>+ KYC Verification</Link>
+          <Link to="/kyc-verification" style={styles.kycBtn}>KYC Verification</Link>
         </nav>
 
         <div style={styles.userMenu}>

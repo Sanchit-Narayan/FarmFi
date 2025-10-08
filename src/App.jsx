@@ -10,6 +10,7 @@ import FarmerDashboard from "./components/pages/farmerDashboard"; // Add these i
 import LenderDashboard from "./components/pages/lenderDashboard";
 import AdminPage from "./components/pages/AdminPage";
 import KYCVerificationPage from "./components/pages/KYCVerificationPage";
+import MyWallets from "./components/pages/MyWallets";
 import "./App.css";
 
 function App() {
@@ -54,7 +55,8 @@ function App() {
                 <SignUpPage/>
             } /> 
 
-          <Route path="/kyc-verification" element={<KYCVerificationPage />} />  
+          <Route path="/kyc-verification" element={<KYCVerificationPage />} /> 
+          <Route path="/my-wallets" element={<MyWallets />} /> 
           
           {/* Auth */}
           <Route path="/login" element={<LoginPage />} />
