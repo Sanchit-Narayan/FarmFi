@@ -1,7 +1,7 @@
 import React from 'react';
 import './homePage.css';
 import Header from '../global/header_homepage';
-import Footer from '../global/footer_homepage';
+import Footer from '../global/Footer_KYC';
 import { useNavigate } from "react-router-dom";
 
 // Hero Section Component

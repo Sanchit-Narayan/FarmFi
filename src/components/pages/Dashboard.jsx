@@ -93,8 +93,6 @@ function Dashboard1() {
           </section>
         </div>
       </div>
-
-      <Footer />
     </div>
   );
 }

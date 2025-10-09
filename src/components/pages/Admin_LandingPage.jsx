@@ -6,7 +6,7 @@ import QuickActions from '../global/Admin_LandingPage/QuickActions';
 import ManagementCards from '../global/Admin_LandingPage/ManagementCards';
 import SystemOverview from '../global/Admin_LandingPage/SystemOverview';
 import RecentActivity from '../global/Admin_LandingPage/RecentActivity';
-import Footer from '../global/footer_homepage';
+import Footer from '../global/Footer_KYC';
 
 const AdminLanding = () => {
 return (

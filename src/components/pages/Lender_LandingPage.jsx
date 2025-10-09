@@ -9,7 +9,7 @@ import LoanOpportunities from '../global/Lender_LandingPage/LoanOppurtunities';
 import HowItWorks from '../global/Lender_LandingPage/HowItWorks';
 import SuccessStories from '../global/Lender_LandingPage/SuccessStories';
 import ReadySection from '../global/Lender_LandingPage/ReadySection';
-import Footer from '../global/footer_homepage';
+import Footer from '../global/Footer_KYC';
 
 const LenderLanding = () => {
     const howItWorksRef1 = useRef(null);

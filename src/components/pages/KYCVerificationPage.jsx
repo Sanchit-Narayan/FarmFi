@@ -70,8 +70,6 @@ const KYCVerificationPage = () => {
           <KYCForm />
         </div>
       </main>
-      
-      <Footer />
     </div>
   );
 };

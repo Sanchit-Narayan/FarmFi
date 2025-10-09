@@ -6,7 +6,7 @@ import Features from '../global/Farmer_LandingPage/Features';
 import Hero from '../global/Farmer_LandingPage/HeroSection';
 import HowItWorks from '../global/Farmer_LandingPage/HowItWorks';
 import SuccessStories from '../global/Farmer_LandingPage/SuccessStories';
-import Footer from '../global/footer_homepage';
+import Footer from '../global/Footer_KYC';
 
 const FarmerLanding = () => {
   const howItWorksRef = useRef(null);
