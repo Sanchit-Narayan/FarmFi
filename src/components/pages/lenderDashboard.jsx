@@ -1,14 +1,14 @@
 // src/components/pages/lenderDashboard.jsx
 import React, { useState } from 'react';
 import './lenderDashboard.css';
-import Header from '../global/header_homepage.jsx';
+import Header_Lender from '../global/Header_Lender';
 
 const LenderDashboard = () => {
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
 
   return (
     <div className="lender-dashboard">
-      <Header />
+      <Header_Lender />
 
       {/* Dashboard Stats */}
       <div className="dashboard-stats">

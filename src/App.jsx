@@ -12,6 +12,8 @@ import AdminPage from "./components/pages/AdminPage";
 import KYCVerificationPage from "./components/pages/KYCVerificationPage";
 import MyWallets from "./components/pages/MyWallets";
 import Dashboard from "./components/pages/Dashboard";
+import BrowseLoans from "./components/pages/browseLoans";
+import InvestmentPage from "./components/pages/investments";
 import "./App.css";
 
 function App() {
@@ -72,6 +74,9 @@ function App() {
           <Route path="/farmer-dashboard" element={<FarmerDashboard />} />
           <Route path="/lender-dashboard" element={<LenderDashboard />} />
           <Route path="/admin-dashboard" element={<AdminPage />} />
+
+          <Route path="/browseLoans" element={<BrowseLoans />} />
+          <Route path="/investments" element={<InvestmentPage />} />
         </Routes>
       </Router>
     </div>
