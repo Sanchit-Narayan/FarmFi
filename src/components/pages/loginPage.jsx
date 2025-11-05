@@ -8,7 +8,7 @@ import './loginPage.css';
 const LoginPage = () => {
   const navigate = useNavigate();
   const [activeRole, setActiveRole] = useState('Lender');
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
   const handleSignUpClick = () => {
@@ -16,36 +16,33 @@ const LoginPage = () => {
   };
 
   const handleSubmit = async () => {
-    console.log('Login attempt:', { activeRole, username, password });
+    console.log('Login attempt:', { activeRole, email, password });
 
     try {
-      const { data: users } = await axios.get(
-        'https://68e65e8e21dd31f22cc54be2.mockapi.io/users'
-      );
+      const response = await axios.post('http://localhost:3001/api/auth/login', {
+        email,
+        password,
+        role: activeRole,
+      });
 
-      // Find user by username
-      const user = users.find((u) => u.username === username);
+      const { user } = response.data;
+      alert(`Welcome back, ${user.name}!`);
 
-      if (!user) {
-        alert('No user found with this username!');
-        return;
+      if (activeRole === 'Farmer') {
+        navigate('/farmer-dashboard');
+      } else if (activeRole === 'Lender') {
+        navigate('/lender-dashboard');
+      } else if (activeRole === 'Admin') {
+        navigate('/admin-dashboard');
       }
 
-      if (user.password === password && user.role === activeRole) {
-        alert(`Welcome back, ${user.username}!`);
-        if (activeRole === 'Farmer') {
-          navigate('/farmer-dashboard');
-        } else if (activeRole === 'Lender') {
-          navigate('/lender-dashboard');
-        } else if (activeRole === 'Admin') {
-          navigate('/admin-dashboard');
-        }
-      } else {
-        alert('Invalid credentials or role!');
-      }
     } catch (error) {
       console.error('Error during login:', error);
-      alert('Something went wrong! Please try again later.');
+      if (error.response && error.response.data.message) {
+        alert(error.response.data.message);
+      } else {
+        alert('Something went wrong! Please try again later.');
+      }
     }
   };
 
@@ -88,10 +85,10 @@ const LoginPage = () => {
           {/* Login Form */}
           <div className="login-form">
             <InputField
-              type="text"
-              placeholder="Username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              type="email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
             />
 
