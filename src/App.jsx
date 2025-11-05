@@ -16,6 +16,7 @@ import BrowseLoans from "./components/pages/browseLoans";
 import InvestmentPage from "./components/pages/investments";
 import Review from "./components/pages/kycReviews_Admin";
 import LoanRequests from "./components/pages/loanRequests";
+import LoanApplicationForm from "./components/pages/applyForLoans";
 import "./App.css";
 
 function App() {
@@ -82,6 +83,8 @@ function App() {
 
           <Route path="/kyc-reviews" element={<Review />} />
           <Route path="/loan-requests" element={<LoanRequests />} />
+
+          <Route path="/apply-loan" element={<LoanApplicationForm />} />
         </Routes>
       </Router>
     </div>

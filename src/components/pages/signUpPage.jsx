@@ -11,9 +11,14 @@ const SignUpPage = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  
+  // --- FIX #3: Add states for required fields ---
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
 
   const handleSubmit = async () => {
-    if (!username || !password || !confirmPassword) {
+    // Add email and phone to the check
+    if (!username || !password || !confirmPassword || !email || !phone) {
       alert('Please fill in all fields!');
       return;
     }
@@ -23,15 +28,25 @@ const SignUpPage = () => {
       return;
     }
 
-    console.log('Sign up attempt:', { activeRole, username, password });
+    console.log('Sign up attempt:', { activeRole, username, email, phone });
 
     try {
-      // ✅ Use your backend endpoint (same as login)
-      const response = await axios.post('http://localhost:3001/api/auth/signup', {
-        username,
-        password,
-        role: activeRole,
-      });
+      const response = await axios.post(
+        // --- FIX #1: Use relative URL for proxy ---
+        '/api/auth/signup', 
+        {
+          username,
+          password,
+          role: activeRole,
+          // --- FIX #3: Send the required fields ---
+          email,
+          phone,
+        },
+        // --- FIX #2: Add withCredentials to allow session creation ---
+        {
+          withCredentials: true,
+        }
+      );
 
       console.log('User created successfully:', response.data);
       alert('Signup successful! You can now log in.');
@@ -94,6 +109,24 @@ const SignUpPage = () => {
               onChange={(e) => setUsername(e.target.value)}
               required
             />
+            
+            {/* --- FIX #3: Add Email and Phone fields --- */}
+            <InputField
+              type="email"
+              placeholder="Email Address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            
+            <InputField
+              type="tel"
+              placeholder="Phone Number"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              required
+            />
+            {/* --- End of new fields --- */}
 
             <InputField
               type="password"

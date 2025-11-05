@@ -19,14 +19,22 @@ const LoginPage = () => {
     console.log('Login attempt:', { activeRole, username, password });
 
     try {
-      const response = await axios.post('http://localhost:3001/api/auth/login', {
-        username,
-        password,
-        role: activeRole,
-      });
+      // --- FIX #1: Use relative URL to use the Vite proxy ---
+      const response = await axios.post(
+        '/api/auth/login', // Removed http://localhost:3001
+        {
+          username,
+          password,
+          role: activeRole,
+        },
+        // --- FIX #2: Add withCredentials to send/receive cookies ---
+        {
+          withCredentials: true,
+        }
+      );
 
       const { user } = response.data;
-      alert(`Welcome back, ${user.name}!`);
+      alert(`Welcome back, ${user.username}!`);
 
       if (activeRole === 'Farmer') {
         navigate('/farmer-dashboard');

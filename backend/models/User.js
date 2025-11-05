@@ -1,25 +1,38 @@
+// models/User.js
+import React, { useState } from 'react';
 import mongoose from "mongoose";
 
-// ✅ Define User schema
 const userSchema = new mongoose.Schema({
   username: {
     type: String,
     required: true,
-    unique: true, // no duplicate usernames
-    trim: true,
+    unique: true,
+    trim: true
   },
   password: {
     type: String,
-    required: true,
+    required: true
   },
   role: {
     type: String,
-    enum: ["Farmer", "Lender", "Admin"], // only these values allowed
-    required: true,
+    enum: ["Farmer", "Lender", "Admin"],
+    required: true
   },
-}, { timestamps: true }); // adds createdAt & updatedAt automatically
+  email: {
+    type: String,
+    sparse: true, // Allows null/undefined but enforces uniqueness when present
+    trim: true,
+    lowercase: true
+  },
+  isActive: {
+    type: Boolean,
+    default: true
+  },
+  lastLogin: {
+    type: Date
+  }
+}, { timestamps: true });
 
-// ✅ Create model
 const User = mongoose.model("User", userSchema);
 
 export default User;
