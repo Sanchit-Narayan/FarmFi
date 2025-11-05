@@ -25,33 +25,25 @@ const SignUpPage = () => {
 
     console.log('Sign up attempt:', { activeRole, username, password });
 
-    const apiUrl = 'https://68e65e8e21dd31f22cc54be2.mockapi.io/users';
-
     try {
-      // Check if username already exists
-      const { data: existingUsers } = await axios.get(apiUrl);
-      const userExists = existingUsers.some((user) => user.username === username);
-
-      if (userExists) {
-        alert('Username already exists! Please choose a different one.');
-        return;
-      }
-
-      // Create a new user
-      const { data } = await axios.post(apiUrl, {
+      // ✅ Use your backend endpoint (same as login)
+      const response = await axios.post('http://localhost:3001/api/auth/signup', {
         username,
         password,
         role: activeRole,
       });
 
-      console.log('User created successfully:', data);
-      alert('Sign up successful! You can now log in.');
-
-      // Redirect to login page after successful signup
+      console.log('User created successfully:', response.data);
+      alert('Signup successful! You can now log in.');
       navigate('/login');
+
     } catch (error) {
-      console.error('Error creating user:', error);
-      alert('Something went wrong! Please try again later.');
+      console.error('Signup Error:', error);
+      if (error.response && error.response.data.message) {
+        alert(error.response.data.message);
+      } else {
+        alert('Something went wrong! Please try again later.');
+      }
     }
   };
 
@@ -93,6 +85,7 @@ const SignUpPage = () => {
             ))}
           </div>
 
+          {/* Signup Form */}
           <div className="signup-form">
             <InputField
               type="text"
