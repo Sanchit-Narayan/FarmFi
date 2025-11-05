@@ -8,7 +8,7 @@ import './loginPage.css';
 const LoginPage = () => {
   const navigate = useNavigate();
   const [activeRole, setActiveRole] = useState('Lender');
-  const [email, setEmail] = useState('');
+  const [username, setusername] = useState('');
   const [password, setPassword] = useState('');
 
   const handleSignUpClick = () => {
@@ -16,11 +16,11 @@ const LoginPage = () => {
   };
 
   const handleSubmit = async () => {
-    console.log('Login attempt:', { activeRole, email, password });
+    console.log('Login attempt:', { activeRole, username, password });
 
     try {
       const response = await axios.post('http://localhost:3001/api/auth/login', {
-        email,
+        username,
         password,
         role: activeRole,
       });
@@ -85,10 +85,10 @@ const LoginPage = () => {
           {/* Login Form */}
           <div className="login-form">
             <InputField
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="username"
+              placeholder="username"
+              value={username}
+              onChange={(e) => setusername(e.target.value)}
               required
             />
 
