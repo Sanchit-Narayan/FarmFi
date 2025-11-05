@@ -1,15 +1,23 @@
 import React from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 
-const Sidebar = ({ activeItem = 'Dashboard' }) => {
+const Sidebar = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const menuItems = [
-    { icon: '📊', label: 'Dashboard', active: true },
-    { icon: '👁️', label: 'KYC Reviews', active: false },
-    { icon: '📋', label: 'Loan Requests', active: false },
-    { icon: '💰', label: 'Repayments', active: false },
-    { icon: '👥', label: 'Farmers', active: false },
-    { icon: '🏦', label: 'Lenders', active: false },
-    { icon: '⚙️', label: 'Settings', active: false }
+    { icon: '📊', label: 'Dashboard', path: '/admin-dashboard' },
+    { icon: '👁️', label: 'KYC Reviews', path: '/kyc-reviews' },
+    { icon: '📋', label: 'Loan Requests', path: '/loan-requests' },
+    { icon: '💰', label: 'Repayments', path: '/repayments' },
+    { icon: '👥', label: 'Farmers', path: '/farmers' },
+    { icon: '🏦', label: 'Lenders', path: '/lenders' },
+    // { icon: '⚙️', label: 'Settings', path: '/settings' }
   ];
+
+  const handleNavigation = (path) => {
+    navigate(path);
+  };
 
   return (
     <div style={{
@@ -26,30 +34,31 @@ const Sidebar = ({ activeItem = 'Dashboard' }) => {
         {menuItems.map((item, index) => (
           <div
             key={index}
+            onClick={() => handleNavigation(item.path)}
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: '12px',
               padding: '12px 20px',
               cursor: 'pointer',
-              backgroundColor: item.label === activeItem ? '#10b981' : 'transparent',
-              color: item.label === activeItem ? 'white' : '#6b7280',
+              backgroundColor: location.pathname === item.path ? '#10b981' : 'transparent',
+              color: location.pathname === item.path ? 'white' : '#6b7280',
               fontSize: '14px',
               fontWeight: '500',
               transition: 'all 0.2s ease',
-              borderRadius: item.label === activeItem ? '8px' : '0',
-              margin: item.label === activeItem ? '5px 10px' : '0',
+              borderRadius: location.pathname === item.path ? '8px' : '0',
+              margin: location.pathname === item.path ? '5px 10px' : '0',
             }}
             onMouseEnter={(e) => {
-              if (item.label !== activeItem) {
-                e.target.style.backgroundColor = '#f9fafb';
-                e.target.style.color = '#374151';
+              if (location.pathname !== item.path) {
+                e.currentTarget.style.backgroundColor = '#f9fafb';
+                e.currentTarget.style.color = '#374151';
               }
             }}
             onMouseLeave={(e) => {
-              if (item.label !== activeItem) {
-                e.target.style.backgroundColor = 'transparent';
-                e.target.style.color = '#6b7280';
+              if (location.pathname !== item.path) {
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = '#6b7280';
               }
             }}
           >

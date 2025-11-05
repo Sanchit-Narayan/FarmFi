@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import HomePage from "./components/pages/homePage";
 import LoginPage from "./components/pages/loginPage";
@@ -14,6 +14,8 @@ import MyWallets from "./components/pages/MyWallets";
 import Dashboard from "./components/pages/Dashboard";
 import BrowseLoans from "./components/pages/browseLoans";
 import InvestmentPage from "./components/pages/investments";
+import Review from "./components/pages/kycReviews_Admin";
+import LoanRequests from "./components/pages/loanRequests";
 import "./App.css";
 
 function App() {
@@ -77,6 +79,9 @@ function App() {
 
           <Route path="/browseLoans" element={<BrowseLoans />} />
           <Route path="/investments" element={<InvestmentPage />} />
+
+          <Route path="/kyc-reviews" element={<Review />} />
+          <Route path="/loan-requests" element={<LoanRequests />} />
         </Routes>
       </Router>
     </div>
