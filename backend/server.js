@@ -6,6 +6,7 @@ import MongoStore from 'connect-mongo'; // <-- ADD THIS
 import authRoutes from "./routes/authRoutes.js";
 import farmerRoutes from './routes/farmerRoutes.js'; 
 import loanRoutes from './routes/loanRoutes.js';   
+import dashboardRoutes from './routes/dashboardRoutes.js';
 
 const app = express();
 
@@ -43,6 +44,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api", farmerRoutes); 
 app.use("/api", loanRoutes);
 
+app.use('/api/dashboard', dashboardRoutes);
 // ✅ Default root route (optional for testing)
 app.get("/", (req, res) => {
   res.send("Server is running fine ✅");
