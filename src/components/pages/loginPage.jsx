@@ -86,7 +86,7 @@ const LoginPage = () => {
           <div className="login-form">
             <InputField
               type="username"
-              placeholder="username"
+              placeholder="Username"
               value={username}
               onChange={(e) => setusername(e.target.value)}
               required
