@@ -1,1 +1,169 @@
 # FarmFi
+
+# FarmFi
+
+FarmFi is a comprehensive farming finance platform built with the MERN stack (MongoDB, Express.js, React, Node.js). It connects farmers seeking loans with lenders, providing a seamless experience for loan applications, KYC verification, wallet management, and administrative oversight. The platform supports multiple user roles: Farmers, Lenders, and Admins, each with tailored dashboards and functionalities.
+
+## Features
+
+### For Farmers
+- **KYC Verification**: Secure document upload and verification process.
+- **Loan Applications**: Apply for loans with detailed forms and tracking.
+- **Dashboard**: Monitor farm performance, active loans, and payments.
+- **Wallet Management**: View and manage transactions, balances, and history.
+
+### For Lenders
+- **Loan Opportunities**: Browse and invest in available loan requests.
+- **Dashboard**: Track investments, returns, and portfolio performance.
+- **Transaction History**: Detailed logs of lending activities.
+
+### For Admins
+- **User Management**: Oversee KYC reviews, loan approvals, and user accounts.
+- **System Overview**: Access statistics, recent activities, and quick actions.
+- **Loan and Payment Administration**: Manage loan requests, payments, and system settings.
+
+### General Features
+- **Authentication**: Secure login and signup with session management.
+- **Responsive Design**: Optimized for desktop and mobile devices.
+- **Real-time Updates**: Dynamic dashboards and notifications.
+- **Data Persistence**: MongoDB for reliable data storage.
+
+## Tech Stack
+
+### Frontend
+- **React**: Component-based UI library.
+- **Vite**: Fast build tool and development server.
+- **React Router**: Client-side routing.
+- **Axios**: HTTP client for API requests.
+- **Lucide React**: Icon library.
+- **CSS**: Custom styling for components.
+
+### Backend
+- **Node.js**: JavaScript runtime.
+- **Express.js**: Web framework for APIs.
+- **MongoDB**: NoSQL database.
+- **Mongoose**: ODM for MongoDB.
+- **bcryptjs**: Password hashing.
+- **express-session**: Session management.
+- **connect-mongo**: MongoDB session store.
+- **CORS**: Cross-origin resource sharing.
+
+### Development Tools
+- **ESLint**: Code linting.
+- **Vite**: Development and build tool.
+
+## Installation
+
+### Prerequisites
+- Node.js (v14 or higher)
+- MongoDB (local or cloud instance, e.g., MongoDB Atlas)
+- Git
+
+### Steps
+
+1. **Clone the Repository**:
+   ```bash
+   git clone https://github.com/Sanchit-Narayan/FarmFi.git
+   cd FarmFi
+   ```
+
+2. **Install Dependencies**:
+   ```bash
+   npm install
+   ```
+
+3. **Set Up Environment Variables**:
+   Create a `.env` file in the root directory with the following:
+   ```
+   MONGO_URI=your_mongodb_connection_string
+   SESSION_SECRET=your_session_secret
+   PORT=5000
+   ```
+
+4. **Start MongoDB**:
+   Ensure MongoDB is running locally or update `MONGO_URI` for a cloud instance.
+
+5. **Run the Application**:
+   - For development:
+     ```bash
+     npm run dev
+     ```
+     This starts the Vite dev server for the frontend and the Express server for the backend concurrently.
+
+   - For production build:
+     ```bash
+     npm run build
+     npm run preview
+     ```
+
+6. **Access the Application**:
+   Open your browser and navigate to `http://localhost:5173` (Vite default) for the frontend. The backend API runs on `http://localhost:5000`.
+
+## Usage
+
+1. **Sign Up/Login**: Create an account or log in as a Farmer, Lender, or Admin.
+2. **KYC Verification** (Farmers): Upload required documents for verification.
+3. **Apply for Loans** (Farmers): Fill out loan application forms.
+4. **Browse Loans** (Lenders): View and invest in loan opportunities.
+5. **Manage Wallets**: Track transactions and balances.
+6. **Admin Panel**: Review KYC, approve loans, and monitor system stats.
+
+## API Endpoints
+
+### Authentication
+- `POST /api/auth/register` - Register a new user
+- `POST /api/auth/login` - Login user
+- `POST /api/auth/logout` - Logout user
+
+### Farmers
+- `GET /api/farmers/profile` - Get farmer profile
+- `POST /api/farmers/kyc` - Submit KYC documents
+
+### Loans
+- `GET /api/loans` - Get all loans
+- `POST /api/loans/apply` - Apply for a loan
+- `PUT /api/loans/:id/approve` - Approve a loan (Admin)
+
+### Wallets
+- `GET /api/wallets/balance` - Get wallet balance
+- `GET /api/wallets/transactions` - Get transaction history
+
+*(Note: This is a subset; refer to backend routes for full API documentation.)*
+
+## Project Structure
+
+```
+FarmFi/
+├── backend/
+│   ├── models/          # Mongoose models (User, Farmer, Loan, etc.)
+│   ├── routes/          # API routes (auth, farmer, loan, etc.)
+│   └── server.js        # Express server setup
+├── public/              # Static assets
+├── src/
+│   ├── components/      # React components (pages, global components)
+│   ├── App.jsx          # Main App component
+│   └── main.jsx         # Entry point
+├── package.json         # Dependencies and scripts
+├── vite.config.js       # Vite configuration
+└── README.md            # This file
+```
+
+## Contributing
+
+1. Fork the repository.
+2. Create a feature branch: `git checkout -b feature/your-feature`.
+3. Commit changes: `git commit -m 'Add your feature'`.
+4. Push to the branch: `git push origin feature/your-feature`.
+5. Open a pull request.
+
+## License
+
+This project is licensed under the ISC License. See the [LICENSE](LICENSE) file for details.
+
+## Contact
+
+For questions or support, please open an issue on [GitHub](https://github.com/Sanchit-Narayan/FarmFi/issues) or contact the maintainers.
+
+---
+
+*Built with ❤️ for empowering farmers through accessible finance.*
