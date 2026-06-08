@@ -1,54 +1,153 @@
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
-import session from 'express-session'; // <-- ADD THIS
-import MongoStore from 'connect-mongo'; // <-- ADD THIS
+import session from "express-session";
+import MongoStore from "connect-mongo";
+import dotenv from "dotenv";
+
 import authRoutes from "./routes/authRoutes.js";
-import farmerRoutes from './routes/farmerRoutes.js'; 
-import loanRoutes from './routes/loanRoutes.js';   
-import dashboardRoutes from './routes/dashboardRoutes.js';
+import farmerRoutes from "./routes/farmerRoutes.js";
+import loanRoutes from "./routes/loanRoutes.js";
+import dashboardRoutes from "./routes/dashboardRoutes.js";
+
+// Load .env
+dotenv.config();
 
 const app = express();
 
-const MONGO_URI = "mongodb://127.0.0.1:27017/farmfi"; // <-- ADDED for re-use
+const PORT = process.env.PORT || 3001;
+const MONGO_URI = process.env.MONGO_URI;
 
-app.use(cors({ origin: 'http://localhost:5173', credentials: true }))
+// Debug (remove later)
+console.log("==========");
+console.log("Mongo URI:");
+console.log(MONGO_URI);
+console.log("==========");
+
+// Middleware
+app.use(
+cors({
+origin: "http://localhost:5173",
+credentials: true,
+})
+);
+
 app.use(express.json());
 
-// ✅ MongoDB connection
-mongoose.connect(MONGO_URI, {
-  // useNewUrlParser and useUnifiedTopology are no longer needed
+// Mongo Connection
+mongoose
+.connect(MONGO_URI)
+.then(() => {
+
+
+console.log(
+  "✅ MongoDB Atlas Connected"
+);
+
+console.log(
+  "Database:",
+  mongoose.connection.name
+);
+
+
 })
-.then(() => console.log("✅ MongoDB connected"))
-.catch((err) => console.error("❌ MongoDB connection error:", err));
+.catch((err) => {
 
-// --- THIS IS THE FIX ---
-// ✅ Session Middleware (MUST be before routes)
-// This creates the req.session object
-app.use(session({
-  secret: 'your_secret_key_goes_here_change_this', // Change this to a long random string
-  resave: false,
-  saveUninitialized: false, // Don't create sessions for unauthenticated users
-  store: MongoStore.create({ 
-    mongoUrl: MONGO_URI // Store sessions in MongoDB
-  }),
-  cookie: {
-    httpOnly: true, // Prevent client-side JS from accessing the cookie
-    maxAge: 1000 * 60 * 60 * 24 // 1-day expiry
-  }
-}));
-// --- END OF FIX ---
 
-// ✅ Routes (Now they have access to req.session)
-app.use("/api/auth", authRoutes);
-app.use("/api", farmerRoutes); 
-app.use("/api", loanRoutes);
+console.log(
+  "❌ Mongo Connection Failed"
+);
 
-app.use('/api/dashboard', dashboardRoutes);
-// ✅ Default root route (optional for testing)
-app.get("/", (req, res) => {
-  res.send("Server is running fine ✅");
+console.log(
+  err.message
+);
+
+
 });
 
-// ✅ Start the server
-app.listen(3001, () => console.log("🚀 Backend running on http://localhost:3001"));
+// Session Middleware
+app.use(
+session({
+
+
+secret:
+  process.env.SESSION_SECRET,
+
+resave: false,
+
+saveUninitialized: false,
+
+store:
+  MongoStore.create({
+
+    mongoUrl:
+      MONGO_URI
+
+  }),
+
+cookie: {
+
+  httpOnly: true,
+
+  secure: false,
+
+  maxAge:
+    1000 *
+    60 *
+    60 *
+    24
+
+}
+
+
+})
+);
+
+// Routes
+app.use(
+"/api/auth",
+authRoutes
+);
+
+app.use(
+"/api",
+farmerRoutes
+);
+
+app.use(
+"/api",
+loanRoutes
+);
+
+app.use(
+"/api/dashboard",
+dashboardRoutes
+);
+
+// Root Route
+app.get(
+"/",
+(req, res) => {
+
+
+res.send(
+  "🚀 Backend running"
+);
+
+
+}
+);
+
+// Start Server
+app.listen(
+PORT,
+() => {
+
+
+console.log(
+  `🚀 Backend running on http://localhost:${PORT}`
+);
+
+
+}
+);
