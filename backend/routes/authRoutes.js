@@ -57,11 +57,12 @@ router.post("/register", async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("REGISTER ERROR:");
+    console.error(JSON.stringify(error, null, 2));
 
     res.status(500).json({
       success: false,
-      message: "Server error"
+      message: error.message
     });
   }
 });

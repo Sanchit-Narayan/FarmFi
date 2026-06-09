@@ -18,10 +18,10 @@ const DashboardStats = () => {
     try {
       setLoading(true);
       console.log('🔄 Fetching dashboard stats...');
-      
-      const url = 'http://localhost:3001/api/dashboard/stats';
+
+      const url = 'http://localhost:3001/api/dashboard/farmer';
       console.log('📍 Fetching from:', url);
-      
+
       const response = await fetch(url, {
         method: 'GET',
         credentials: 'include',
@@ -29,19 +29,24 @@ const DashboardStats = () => {
           'Content-Type': 'application/json',
         }
       });
-  
+
       console.log('📥 Response status:', response.status);
       console.log('📥 Response ok:', response.ok);
-  
+
       if (!response.ok) {
         const errorText = await response.text();
         console.error('❌ Error response:', errorText);
         throw new Error(`Failed to fetch dashboard stats: ${response.status}`);
       }
-  
+
       const data = await response.json();
       console.log('✅ Data received:', data);
-      setStats(data);
+      setStats({
+        activeLoans: data.dashboard.activeLoans || 0,
+        totalBorrowed: data.dashboard.totalBorrowed || 0,
+        kycStatus: data.dashboard.farmerProfile?.kycStatus || 'Pending',
+        nextPayment: null
+      });
       setLoading(false);
     } catch (err) {
       console.error('❌ Fetch error:', err);
@@ -95,7 +100,7 @@ const DashboardStats = () => {
         </div>
         <div className="stats-icon money">💵</div>
       </div>
-      
+
       <div className="stats-card">
         <div className="stats-content">
           <div className="stats-label">Total Borrowed</div>
@@ -103,7 +108,7 @@ const DashboardStats = () => {
         </div>
         <div className="stats-icon dollar">$</div>
       </div>
-      
+
       <div className="stats-card">
         <div className="stats-content">
           <div className="stats-label">KYC Status</div>
@@ -115,7 +120,7 @@ const DashboardStats = () => {
           {stats.kycStatus === 'Verified' ? '✓' : '⏳'}
         </div>
       </div>
-      
+
       <div className="stats-card">
         <div className="stats-content">
           <div className="stats-label">Next Payment</div>

@@ -11,7 +11,7 @@ const SignUpPage = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  
+
   // --- FIX #3: Add states for required fields ---
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -33,7 +33,7 @@ const SignUpPage = () => {
     try {
       const response = await axios.post(
         // --- FIX #1: Use relative URL for proxy ---
-        '/api/auth/signup', 
+        '/api/auth/register',
         {
           username,
           password,
@@ -68,7 +68,7 @@ const SignUpPage = () => {
 
   return (
     <div className="app">
-      <Header /> 
+      <Header />
       <div className="signup-page">
         <div className="signup-container">
           {/* Logo and Title */}
@@ -109,7 +109,7 @@ const SignUpPage = () => {
               onChange={(e) => setUsername(e.target.value)}
               required
             />
-            
+
             {/* --- FIX #3: Add Email and Phone fields --- */}
             <InputField
               type="email"
@@ -118,7 +118,7 @@ const SignUpPage = () => {
               onChange={(e) => setEmail(e.target.value)}
               required
             />
-            
+
             <InputField
               type="tel"
               placeholder="Phone Number"

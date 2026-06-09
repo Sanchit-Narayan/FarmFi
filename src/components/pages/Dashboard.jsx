@@ -59,7 +59,7 @@ function Dashboard1() {
   return (
     <div className="dashboard-container">
       <Header userName="Shoumik" />
-      
+
       <div className="main-content">
         <div className="left-column">
           <section className="section">

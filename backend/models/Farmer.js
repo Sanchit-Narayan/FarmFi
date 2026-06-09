@@ -68,10 +68,10 @@ const farmerSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
-  creditScore: {
-    type: Number,
-    default: 0
-  },
+  // creditScore: {
+  //   type: Number,
+  //   default: 0
+  // },
   profilePicture: String
 }, { timestamps: true });
 
