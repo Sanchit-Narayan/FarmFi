@@ -1,5 +1,6 @@
 import Farmer from "../models/Farmer.js";
 import Lender from "../models/Lender.js";
+import { getOrCreateWallet } from "../services/wallets.js";
 
 /*
 |--------------------------------------------------------------------------
@@ -24,13 +25,17 @@ export const createProfileForUser = async (user, { fullName, email, phone }) => 
     phone
   };
 
+  let profile = null;
   if (user.role === "Farmer") {
-    return Farmer.create({ ...base, kycStatus: "Pending" });
+    // New farmers have not submitted KYC yet
+    profile = await Farmer.create({ ...base, kycStatus: "Not Submitted" });
+  } else if (user.role === "Lender") {
+    profile = await Lender.create({ ...base, verificationStatus: "Pending" });
   }
-  if (user.role === "Lender") {
-    return Lender.create({ ...base, verificationStatus: "Pending" });
-  }
-  return null;
+
+  // Every farmer and lender gets an empty wallet
+  if (profile) await getOrCreateWallet(user._id);
+  return profile;
 };
 
 export const publicUser = (user) => ({

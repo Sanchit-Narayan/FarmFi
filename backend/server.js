@@ -4,6 +4,7 @@ import cors from "cors";
 import session from "express-session";
 import MongoStore from "connect-mongo";
 import dotenv from "dotenv";
+import Farmer from "./models/Farmer.js";
 
 // Routes
 import authRoutes from "./routes/authRoutes.js";
@@ -71,6 +72,19 @@ mongoose
       "Database:",
       mongoose.connection.name
     );
+
+    // Accounts created before KYC uploads existed were marked "Pending"
+    // with no documents; they have not actually submitted anything.
+    Farmer.updateMany(
+      { kycStatus: "Pending", "kycDocuments.0": { $exists: false } },
+      { $set: { kycStatus: "Not Submitted" } }
+    )
+      .then((r) => {
+        if (r.modifiedCount) {
+          console.log(`Reset KYC to "Not Submitted" for ${r.modifiedCount} farmer(s) with no documents`);
+        }
+      })
+      .catch((err) => console.error("KYC status cleanup failed:", err.message));
   })
   .catch((err) => {
 

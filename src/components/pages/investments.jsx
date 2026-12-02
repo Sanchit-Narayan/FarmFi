@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Header_Lender from '../global/Header_Lender';
+import api, { errorMessage } from '../../api/client';
+import { formatDate, formatINR } from '../../utils/format';
 
 // CSS Styles
 const styles = `
@@ -341,28 +344,32 @@ const StatCard = ({ title, value, icon, iconColor }) => {
 
 // Investment Row Component
 const InvestmentRow = ({ investment }) => {
+  const farmer = investment.farmerId || {};
+  const progressText =
+    investment.status === 'Completed' ? 'Completed' : `${investment.repaidPercent}% repaid`;
   return (
     <div className="table-row">
       <div className="farmer-cell">
-        <h4>{investment.farmer}</h4>
-        <p>{investment.project}</p>
+        <h4>{farmer.fullName || 'Farmer'}</h4>
+        <p>
+          {investment.purpose} · {investment.loanId}
+        </p>
       </div>
-      <div className="amount-cell">${investment.amount.toLocaleString()}</div>
+      <div className="amount-cell">{formatINR(investment.amount)}</div>
       <div className="interest-cell">{investment.interestRate}%</div>
       <div className="progress-cell">
         <div className="progress-bar-container">
-          <div 
-            className="progress-bar" 
-            style={{ width: `${investment.progress}%` }}
-          ></div>
+          <div className="progress-bar" style={{ width: `${investment.repaidPercent}%` }}></div>
         </div>
-        <span className="progress-text">{investment.progressText}</span>
+        <span className="progress-text">{progressText}</span>
       </div>
-      <div className="next-payment-cell">{investment.nextPayment}</div>
+      <div className="next-payment-cell">
+        {investment.nextPayment
+          ? `${formatINR(investment.nextPayment.amount)} · ${formatDate(investment.nextPayment.dueDate)}`
+          : '–'}
+      </div>
       <div>
-        <span className={`status-badge ${investment.status.toLowerCase()}`}>
-          {investment.status}
-        </span>
+        <span className={`status-badge ${investment.status.toLowerCase()}`}>{investment.status}</span>
       </div>
     </div>
   );
@@ -370,52 +377,19 @@ const InvestmentRow = ({ investment }) => {
 
 // Main App Component
 const InvestmentPage = () => {
-  const investments = [
-    {
-      id: 1,
-      farmer: "Carlos Mendez",
-      project: "Rice Cultivation",
-      amount: 1500,
-      interestRate: 8.2,
-      progress: 65,
-      progressText: "65% repaid",
-      nextPayment: "Feb 15, 2024",
-      status: "Active"
-    },
-    {
-      id: 2,
-      farmer: "Lisa Chen",
-      project: "Vegetable Farm",
-      amount: 800,
-      interestRate: 9.1,
-      progress: 30,
-      progressText: "30% repaid",
-      nextPayment: "Feb 20, 2024",
-      status: "Active"
-    },
-    {
-      id: 3,
-      farmer: "James Wilson",
-      project: "Tractor Equipment",
-      amount: 2200,
-      interestRate: 7.8,
-      progress: 45,
-      progressText: "45% repaid",
-      nextPayment: "Feb 18, 2024",
-      status: "Active"
-    },
-    {
-      id: 4,
-      farmer: "Maria Santos",
-      project: "Corn Seed Investment",
-      amount: 1200,
-      interestRate: 8.5,
-      progress: 100,
-      progressText: "Completed",
-      nextPayment: "-",
-      status: "Completed"
-    }
-  ];
+  const [data, setData] = useState({ summary: null, loans: [] });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api
+      .get('/loans/my-investments')
+      .then(({ data }) => setData({ summary: data.summary, loans: data.loans }))
+      .catch((err) => setError(errorMessage(err, 'Could not load your investments.')))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const s = data.summary || {};
 
   return (
     <>
@@ -424,34 +398,20 @@ const InvestmentPage = () => {
         <Header_Lender />
         <main className="main-content">
           <h1 className="page-title">My Investments</h1>
-          
+
           <div className="stats-grid">
-            <StatCard 
-              title="Total Invested" 
-              value="$45,230" 
-              icon="$" 
-              iconColor="green" 
-            />
-            <StatCard 
-              title="Active Loans" 
-              value="23" 
-              icon="📈" 
-              iconColor="blue" 
-            />
-            <StatCard 
-              title="Total Returns" 
-              value="$3,842" 
-              icon="%" 
-              iconColor="purple" 
-            />
-            <StatCard 
-              title="Avg. Return" 
-              value="8.5%" 
-              icon="📅" 
-              iconColor="orange" 
-            />
+            <StatCard title="Total Invested" value={formatINR(s.totalInvested)} icon="₹" iconColor="green" />
+            <StatCard title="Active Loans" value={s.activeCount ?? 0} icon="📈" iconColor="blue" />
+            <StatCard title="Repaid to You" value={formatINR(s.totalRepaid)} icon="%" iconColor="purple" />
+            <StatCard title="Outstanding" value={formatINR(s.outstanding)} icon="📅" iconColor="orange" />
           </div>
-          
+
+          {error && (
+            <div role="alert" style={{ background: '#FEF2F2', color: '#B91C1C', padding: 12, borderRadius: 8, marginBottom: 16 }}>
+              {error}
+            </div>
+          )}
+
           <div className="investments-table">
             <div className="table-header">
               <div className="table-header-cell">Farmer</div>
@@ -461,9 +421,15 @@ const InvestmentPage = () => {
               <div className="table-header-cell">Next Payment</div>
               <div className="table-header-cell">Status</div>
             </div>
-            
-            {investments.map(investment => (
-              <InvestmentRow key={investment.id} investment={investment} />
+
+            {loading && <div className="table-row">Loading…</div>}
+            {!loading && data.loans.length === 0 && (
+              <div className="table-row" style={{ display: 'block' }}>
+                You haven&apos;t funded any loans yet. <Link to="/browseLoans">Browse loans →</Link>
+              </div>
+            )}
+            {data.loans.map((investment) => (
+              <InvestmentRow key={investment._id} investment={investment} />
             ))}
           </div>
         </main>

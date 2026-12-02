@@ -1,19 +1,16 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import './KYC_admin.css';
 
-const KYCReviews = () => {
-  const kycData = [
-    {
-      name: 'Sanchit Narayan',
-      farm: 'Coffee Farm - Kerala',
-      submitted: '2 days ago',
-    },
-    {
-      name: 'Shlok Gawade',
-      farm: 'Wheat Farm - Punjab',
-      submitted: '1 day ago',
-    },
-  ];
+const timeAgo = (date) => {
+  if (!date) return '';
+  const days = Math.floor((Date.now() - new Date(date)) / 86400000);
+  return days < 1 ? 'today' : `${days} day${days === 1 ? '' : 's'} ago`;
+};
+
+// Pending KYC submissions on the admin dashboard; decisions happen on /kyc-reviews
+const KYCReviews = ({ reviews = [] }) => {
+  const navigate = useNavigate();
 
   return (
     <div className="kyc-container">
@@ -22,20 +19,28 @@ const KYCReviews = () => {
       </div>
 
       <div className="kyc-list">
-        {kycData.map((item, index) => (
+        {reviews.length === 0 && <div className="kyc-item">No KYC submissions waiting.</div>}
+        {reviews.slice(0, 5).map((item, index) => (
           <div
-            key={index}
-            className={`kyc-item ${index < kycData.length - 1 ? 'with-border' : ''}`}
+            key={item.farmerId}
+            className={`kyc-item ${index < Math.min(reviews.length, 5) - 1 ? 'with-border' : ''}`}
           >
             <div>
-              <div className="kyc-name">{item.name}</div>
-              <div className="kyc-farm">{item.farm}</div>
-              <div className="kyc-submitted">Submitted {item.submitted}</div>
+              <div className="kyc-name">{item.fullName}</div>
+              <div className="kyc-farm">
+                {[item.farmDetails?.farmType && `${item.farmDetails.farmType} farm`, item.farmDetails?.location?.state]
+                  .filter(Boolean)
+                  .join(' - ')}
+              </div>
+              <div className="kyc-submitted">
+                Submitted {timeAgo(item.submittedAt)} · {item.documents.length} documents
+              </div>
             </div>
 
             <div className="kyc-actions">
-              <button className="btn-reject">✕ Reject</button>
-              <button className="btn-approve">✓ Approve</button>
+              <button className="btn-approve" onClick={() => navigate('/kyc-reviews')}>
+                Review
+              </button>
             </div>
           </div>
         ))}

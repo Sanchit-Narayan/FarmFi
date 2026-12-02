@@ -61,6 +61,10 @@ ref:"User"
 
 approvedAt:Date,
 
+rejectionReason:String,
+
+fundedAt:Date,
+
 completedAt:Date
 
 },

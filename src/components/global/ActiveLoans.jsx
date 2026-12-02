@@ -1,45 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { Link } from 'react-router-dom';
 
-const ActiveLoans = () => {
-  const [loans, setLoans] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+const STAGE_TEXT = {
+  Pending: 'Waiting for admin review',
+  Approved: 'Approved. Waiting for a lender to fund it',
+  Funding: 'A lender is funding this loan',
+  Active: 'Funded. The money is in your wallet',
+  Completed: 'Fully repaid',
+  Rejected: 'Not approved',
+};
 
-  useEffect(() => {
-    fetchActiveLoans();
-  }, []);
-
-  const fetchActiveLoans = async () => {
-    try {
-      setLoading(true);
-      console.log('🔄 Fetching active loans...');
-      
-      // Try different endpoint paths
-      const response = await fetch('/api/loans/active', {
-        method: 'GET',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      });
-
-      console.log('📥 Response status:', response.status);
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch loans: ${response.status}`);
-      }
-
-      const data = await response.json();
-      console.log('✅ Loans received:', data);
-      setLoans(data);
-      setLoading(false);
-    } catch (err) {
-      console.error('❌ Fetch error:', err);
-      setError(err.message);
-      setLoading(false);
-    }
-  };
-
+// Farmer's loans (all statuses). Data comes from the farmer dashboard page.
+const ActiveLoans = ({ loans = [], loading, error, onRetry }) => {
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -85,7 +57,7 @@ const ActiveLoans = () => {
   if (loading) {
     return (
       <section className="section">
-        <h2 className="section-title">Active Loans</h2>
+        <h2 className="section-title">My Loans</h2>
         <div className="loans-grid">
           {[1, 2].map((i) => (
             <div key={i} className="loan-card loading">
@@ -100,11 +72,11 @@ const ActiveLoans = () => {
   if (error) {
     return (
       <section className="section">
-        <h2 className="section-title">Active Loans</h2>
+        <h2 className="section-title">My Loans</h2>
         <div className="error-message">
           <span>⚠️</span>
           <p>Error loading loans: {error}</p>
-          <button onClick={fetchActiveLoans}>Retry</button>
+          <button onClick={onRetry}>Retry</button>
         </div>
       </section>
     );
@@ -113,11 +85,11 @@ const ActiveLoans = () => {
   if (loans.length === 0) {
     return (
       <section className="section">
-        <h2 className="section-title">Active Loans</h2>
+        <h2 className="section-title">My Loans</h2>
         <div className="empty-state">
           <span className="empty-icon">📋</span>
-          <p>No active loans found</p>
-          <p className="empty-subtitle">Apply for a loan to get started</p>
+          <p>You have no loans yet</p>
+          <p className="empty-subtitle">Once your KYC is verified, apply for a loan to get started</p>
         </div>
       </section>
     );
@@ -125,7 +97,7 @@ const ActiveLoans = () => {
 
   return (
     <section className="section">
-      <h2 className="section-title">Active Loans</h2>
+      <h2 className="section-title">My Loans</h2>
       <div className="loans-grid">
         {loans.map((loan) => {
           const progress = calculateProgress(loan.amount, loan.remainingBalance);
@@ -157,11 +129,35 @@ const ActiveLoans = () => {
                   <span className="value">{formatCurrency(loan.remainingBalance)}</span>
                 </div>
                 <div className="loan-detail">
+                  <span className="label">Interest:</span>
+                  <span className="value">{loan.interestRate}% p.a.</span>
+                </div>
+                <div className="loan-detail">
                   <span className="label">Due Date:</span>
                   <span className="value">{formatDate(loan.dueDate)}</span>
                 </div>
+                {loan.lenderId?.fullName && (
+                  <div className="loan-detail">
+                    <span className="label">Funded by:</span>
+                    <span className="value">{loan.lenderId.fullName}</span>
+                  </div>
+                )}
+                {loan.nextPayment && (
+                  <div className="loan-detail">
+                    <span className="label">Next payment:</span>
+                    <span className="value">
+                      {formatCurrency(loan.nextPayment.amount)} on {formatDate(loan.nextPayment.dueDate)}
+                    </span>
+                  </div>
+                )}
               </div>
+
+              <p className="loan-stage">{STAGE_TEXT[loan.status]}</p>
+              {loan.status === 'Rejected' && loan.rejectionReason && (
+                <p className="loan-stage rejected">Reason: {loan.rejectionReason}</p>
+              )}
               
+              {['Active', 'Completed'].includes(loan.status) && (
               <div className="progress-container">
                 <div className="progress-bar">
                   <div 
@@ -171,16 +167,35 @@ const ActiveLoans = () => {
                 </div>
                 <span className="progress-text">{progress}% Paid</span>
               </div>
+              )}
               
-              <button className="make-payment-btn">Make Payment</button>
+              {loan.status === 'Active' && (
+                <Link to="/my-wallets" className="make-payment-btn">Make Payment</Link>
+              )}
             </div>
           );
         })}
       </div>
 
-      <style jsx>{`
+      <style>{`
         .section {
           margin-bottom: 40px;
+        }
+
+        .loan-stage {
+          font-size: 14px;
+          color: #6b7280;
+          margin: 8px 0;
+        }
+
+        .loan-stage.rejected {
+          color: #dc2626;
+        }
+
+        .make-payment-btn {
+          display: block;
+          text-align: center;
+          text-decoration: none;
         }
 
         .section-title {
@@ -310,6 +325,22 @@ const ActiveLoans = () => {
         .status.pending {
           background: #fef3c7;
           color: #92400e;
+        }
+
+        .status.approved,
+        .status.funding {
+          background: #dbeafe;
+          color: #1e40af;
+        }
+
+        .status.completed {
+          background: #e5e7eb;
+          color: #374151;
+        }
+
+        .status.rejected {
+          background: #fee2e2;
+          color: #991b1b;
         }
 
         .loan-details {

@@ -1,67 +1,109 @@
-import React, { useState, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Upload } from 'lucide-react';
-import { PersonalInfoForm } from '../KYC_Farmer/PersonalInfoForm';
 import { Button } from '../KYC_Farmer/Button';
+import api, { errorMessage } from '../../../api/client';
+
+const MAX_SIZE = 5 * 1024 * 1024; // must match the backend limit
+const ACCEPTED = ['application/pdf', 'image/jpeg', 'image/png'];
+
+const DOCUMENTS = [
+  {
+    type: 'ID Proof',
+    required: true,
+    help: 'Your government-issued ID (Aadhaar, PAN, Voter ID)',
+  },
+  {
+    type: 'Farm Ownership',
+    required: true,
+    help: 'Land records, property tax receipt, or land deed',
+  },
+  {
+    type: 'Address Proof',
+    required: false,
+    help: 'Optional: utility bill or bank statement',
+  },
+];
+
+const STATUS_BANNER = {
+  'Not Submitted': { bg: '#f3f4f6', color: '#374151', text: 'Upload the required documents to submit your KYC.' },
+  Pending: { bg: '#fef3c7', color: '#92400e', text: 'Your documents are under review. We will update you soon.' },
+  Verified: { bg: '#dcfce7', color: '#166534', text: 'Your KYC is verified. You can apply for loans.' },
+  Rejected: { bg: '#fee2e2', color: '#991b1b', text: 'Your KYC was rejected. Please upload corrected documents.' },
+};
 
 export const KYCForm = () => {
-  const [formData, setFormData] = useState({
-    fullName: '',
-    phoneNumber: '',
-    aadharNumber: '',
-    farmAddress: '',
-    agreedToTerms: false,
-  });
+  const [kyc, setKyc] = useState(null);
+  const [files, setFiles] = useState({});
+  const [agreed, setAgreed] = useState(false);
+  const [message, setMessage] = useState({ type: '', text: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const inputRefs = useRef({});
 
-  const [files, setFiles] = useState({
-    idProof: null,
-    landOwnership: null,
-  });
+  const load = useCallback(async () => {
+    try {
+      const { data } = await api.get('/kyc/me');
+      setKyc(data.kyc);
+    } catch (err) {
+      setMessage({ type: 'error', text: errorMessage(err, 'Could not load your KYC status.') });
+    }
+  }, []);
 
-  const idProofInputRef = useRef(null);
-  const landOwnershipInputRef = useRef(null);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  // 🔹 Handle input form fields
-  const handleInputChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value,
-    }));
-  };
+  const onDocument = (type) => kyc?.documents.find((d) => d.documentType === type);
+  const locked = kyc?.kycStatus === 'Verified' || kyc?.kycStatus === 'Pending';
 
-  // 🔹 Handle file selection
-  const handleFileChange = (fileType, file) => {
-    if (file && file.size > 10 * 1024 * 1024) {
-      alert('File size exceeds 10MB limit.');
+  const handleFileChange = (type, file) => {
+    if (file && !ACCEPTED.includes(file.type)) {
+      setMessage({ type: 'error', text: 'Upload a PDF, JPG or PNG file.' });
       return;
     }
-    setFiles((prev) => ({
-      ...prev,
-      [fileType]: file,
-    }));
-  };
-
-  // 🔹 File selector open
-  const handleFileSelect = (fileType, inputRef) => {
-    inputRef.current.click();
-  };
-
-  // 🔹 Handle file input
-  const handleFileInputChange = (fileType, e) => {
-    const file = e.target.files[0];
-    if (file) {
-      handleFileChange(fileType, file);
-    }
-  };
-
-  // 🔹 Submit form
-  const handleSubmit = () => {
-    if (!files.idProof || !files.landOwnership) {
-      alert('Please upload all required documents.');
+    if (file && file.size > MAX_SIZE) {
+      setMessage({ type: 'error', text: 'File size exceeds the 5 MB limit.' });
       return;
     }
-    console.log('Form submitted:', formData, files);
-    alert('KYC Documents Submitted Successfully!');
+    setMessage({ type: '', text: '' });
+    setFiles((prev) => ({ ...prev, [type]: file }));
+  };
+
+  const handleSubmit = async () => {
+    const missing = DOCUMENTS.filter((d) => d.required && !files[d.type] && !onDocument(d.type));
+    if (missing.length) {
+      setMessage({ type: 'error', text: `Please upload: ${missing.map((d) => d.type).join(', ')}.` });
+      return;
+    }
+    const toUpload = Object.entries(files).filter(([, f]) => f);
+    if (!toUpload.length) {
+      setMessage({ type: 'error', text: 'Choose at least one new file to upload.' });
+      return;
+    }
+    if (!agreed) {
+      setMessage({ type: 'error', text: 'Please confirm that your information is accurate.' });
+      return;
+    }
+
+    setSubmitting(true);
+    setMessage({ type: '', text: '' });
+    try {
+      let last;
+      for (const [documentType, file] of toUpload) {
+        const body = new FormData();
+        body.append('documentType', documentType);
+        body.append('document', file);
+        last = await api.post('/kyc/upload', body);
+      }
+      setKyc(last.data.kyc);
+      setFiles({});
+      setMessage({ type: 'success', text: last.data.message });
+    } catch (err) {
+      setMessage({ type: 'error', text: errorMessage(err, 'Upload failed. Please try again.') });
+      load();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // 🔹 Styling
@@ -202,152 +244,149 @@ export const KYCForm = () => {
         All information will be kept secure and private.
       </p>
 
-      <PersonalInfoForm formData={formData} onChange={handleInputChange} />
+      {kyc && (
+        <div
+          role="status"
+          style={{
+            background: STATUS_BANNER[kyc.kycStatus]?.bg,
+            color: STATUS_BANNER[kyc.kycStatus]?.color,
+            padding: '1rem',
+            borderRadius: '8px',
+            marginBottom: '1.5rem',
+          }}
+        >
+          <strong>Status: {kyc.kycStatus}.</strong> {STATUS_BANNER[kyc.kycStatus]?.text}
+          {kyc.kycStatus === 'Rejected' && kyc.rejectionReason && (
+            <div style={{ marginTop: '0.5rem' }}>Reason: {kyc.rejectionReason}</div>
+          )}
+        </div>
+      )}
+
+      <p style={styles.helpTextSmall}>
+        Your name, phone and farm address come from your <Link to="/profile">profile</Link>.
+        Make sure they match your documents.
+      </p>
 
       {/* Document Upload Section */}
       <div style={styles.section}>
-        <h3 style={styles.sectionTitle}>Document Upload</h3>
+        <h3 style={styles.sectionTitle}>Documents</h3>
 
-        {/* ID Proof Upload */}
-        <div style={styles.uploadGroup}>
-          <label style={styles.label}>
-            ID Proof <span style={styles.required}>*</span>
-          </label>
-          <p style={styles.helpTextSmall}>
-            Upload your government-issued ID (Aadhar, PAN, Voter ID)
-          </p>
+        {DOCUMENTS.map((doc) => {
+          const existing = onDocument(doc.type);
+          const chosen = files[doc.type];
+          return (
+            <div key={doc.type} style={styles.uploadGroup}>
+              <label style={styles.label}>
+                {doc.type} {doc.required && <span style={styles.required}>*</span>}
+              </label>
+              <p style={styles.helpTextSmall}>{doc.help}</p>
 
-          <input
-            ref={idProofInputRef}
-            type="file"
-            accept=".jpg,.jpeg,.png,.pdf"
-            style={styles.hiddenInput}
-            onChange={(e) => handleFileInputChange('idProof', e)}
-          />
+              {existing && (
+                <div style={{ ...styles.selectedFile, background: '#f0f9ff', color: '#075985' }}>
+                  📄 {existing.originalName || doc.type} · {existing.verificationStatus}
+                  <a href={existing.fileUrl} target="_blank" rel="noreferrer" style={{ marginLeft: '1rem' }}>
+                    View
+                  </a>
+                </div>
+              )}
 
-          <div
-            style={styles.uploadBox}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = '#3498db';
-              e.currentTarget.style.background = '#eef6fc';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = '#cbd5e0';
-              e.currentTarget.style.background = '#f8f9fa';
-            }}
-            onClick={() => handleFileSelect('idProof', idProofInputRef)}
-          >
-            <Upload style={styles.uploadIcon} />
-            <p style={styles.uploadText}>Drag and drop or click to upload</p>
-            <p style={styles.fileInfo}>Supported formats: JPG, PNG, PDF. Max: 10MB</p>
-            <button
-              style={styles.selectButton}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleFileSelect('idProof', idProofInputRef);
-              }}
-            >
-              Select File
-            </button>
-          </div>
+              {!locked && (
+                <>
+                  <input
+                    ref={(el) => {
+                      inputRefs.current[doc.type] = el;
+                    }}
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.pdf"
+                    aria-label={`${doc.type} file`}
+                    style={styles.hiddenInput}
+                    onChange={(e) => {
+                      handleFileChange(doc.type, e.target.files[0] || null);
+                      e.target.value = '';
+                    }}
+                  />
 
-          {files.idProof && (
-            <div style={styles.selectedFile}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-              {files.idProof.name}
-              <button
-                style={styles.removeButton}
-                onClick={() => handleFileChange('idProof', null)}
-              >
-                Remove
-              </button>
+                  <div
+                    style={{ ...styles.uploadBox, marginTop: existing ? '0.75rem' : 0 }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = '#3498db';
+                      e.currentTarget.style.background = '#eef6fc';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = '#cbd5e0';
+                      e.currentTarget.style.background = '#f8f9fa';
+                    }}
+                    onClick={() => inputRefs.current[doc.type]?.click()}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      handleFileChange(doc.type, e.dataTransfer.files[0] || null);
+                    }}
+                  >
+                    <Upload style={styles.uploadIcon} />
+                    <p style={styles.uploadText}>
+                      {existing ? 'Replace this document' : 'Drag and drop or click to upload'}
+                    </p>
+                    <p style={styles.fileInfo}>Supported formats: JPG, PNG, PDF. Max: 5MB</p>
+                  </div>
+
+                  {chosen && (
+                    <div style={styles.selectedFile}>
+                      ✓ {chosen.name}
+                      <button
+                        type="button"
+                        style={styles.removeButton}
+                        onClick={() => handleFileChange(doc.type, null)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
-          )}
-        </div>
-
-        {/* Land Ownership Upload */}
-        <div style={styles.uploadGroup}>
-          <label style={styles.label}>
-            Land Ownership Proof <span style={styles.required}>*</span>
-          </label>
-          <p style={styles.helpTextSmall}>
-            Upload land records, property tax receipt, or land deed document
-          </p>
-
-          <input
-            ref={landOwnershipInputRef}
-            type="file"
-            accept=".jpg,.jpeg,.png,.pdf"
-            style={styles.hiddenInput}
-            onChange={(e) => handleFileInputChange('landOwnership', e)}
-          />
-
-          <div
-            style={styles.uploadBox}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = '#3498db';
-              e.currentTarget.style.background = '#eef6fc';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = '#cbd5e0';
-              e.currentTarget.style.background = '#f8f9fa';
-            }}
-            onClick={() => handleFileSelect('landOwnership', landOwnershipInputRef)}
-          >
-            <Upload style={styles.uploadIcon} />
-            <p style={styles.uploadText}>Drag and drop or click to upload</p>
-            <p style={styles.fileInfo}>Supported formats: JPG, PNG, PDF. Max: 10MB</p>
-            <button
-              style={styles.selectButton}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleFileSelect('landOwnership', landOwnershipInputRef);
-              }}
-            >
-              Select File
-            </button>
-          </div>
-
-          {files.landOwnership && (
-            <div style={styles.selectedFile}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-              {files.landOwnership.name}
-              <button
-                style={styles.removeButton}
-                onClick={() => handleFileChange('landOwnership', null)}
-              >
-                Remove
-              </button>
-            </div>
-          )}
-        </div>
+          );
+        })}
       </div>
 
+      {!locked && (
+      <>
       {/* Terms Checkbox */}
       <div style={styles.checkbox}>
         <input
+          id="kyc-agree"
           type="checkbox"
-          name="agreedToTerms"
-          checked={formData.agreedToTerms}
-          onChange={handleInputChange}
+          checked={agreed}
+          onChange={(e) => setAgreed(e.target.checked)}
           style={styles.checkboxInput}
         />
-        <label style={styles.checkboxLabel}>
+        <label htmlFor="kyc-agree" style={styles.checkboxLabel}>
           I confirm that all information provided is accurate and true. 
           I authorize FarmFi to verify my information with relevant authorities.
         </label>
       </div>
 
-      <Button onClick={handleSubmit} variant="primary" fullWidth>
-        Submit KYC Documents
+      <Button onClick={handleSubmit} variant="primary" fullWidth disabled={submitting}>
+        {submitting ? 'Uploading…' : 'Submit KYC Documents'}
       </Button>
+      </>
+      )}
+
+      {message.text && (
+        <p
+          role={message.type === 'error' ? 'alert' : 'status'}
+          style={{
+            marginTop: '1rem',
+            textAlign: 'center',
+            color: message.type === 'error' ? '#dc2626' : '#16a34a',
+          }}
+        >
+          {message.text}
+        </p>
+      )}
 
       <p style={styles.helpText}>
-        Need help? <a href="#" style={styles.helpLink}>Contact our support team</a>
+        Need help? <a href="mailto:support@farmfi.demo" style={styles.helpLink}>Contact our support team</a>
       </p>
     </div>
   );

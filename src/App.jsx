@@ -14,9 +14,9 @@ import AdminLanding from './components/pages/Admin_LandingPage';
 
 // Farmer pages
 import FarmerDashboard from './components/pages/farmerDashboard';
-import Dashboard from './components/pages/Dashboard';
 import KYCVerificationPage from './components/pages/KYCVerificationPage';
 import LoanApplicationForm from './components/pages/applyForLoans';
+import FarmerProfile from './components/pages/farmerform';
 
 // Lender pages
 import LenderDashboard from './components/pages/lenderDashboard';
@@ -55,7 +55,8 @@ function App() {
 
             {/* Farmer */}
             <Route path="/farmer-dashboard" element={only(FARMER, <FarmerDashboard />)} />
-            <Route path="/dashboard" element={only(FARMER, <Dashboard />)} />
+            <Route path="/profile" element={only(FARMER, <FarmerProfile />)} />
+            <Route path="/dashboard" element={<Navigate to="/farmer-dashboard" replace />} />
             <Route path="/kyc-verification" element={only(FARMER, <KYCVerificationPage />)} />
             <Route path="/apply-loan" element={only(FARMER, <LoanApplicationForm />)} />
 

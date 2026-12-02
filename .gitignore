@@ -27,3 +27,6 @@ dist-ssr
 .env.*
 !.env.example
 backend/.env
+
+# Uploaded files (KYC documents)
+uploads/

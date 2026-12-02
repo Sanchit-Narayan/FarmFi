@@ -40,40 +40,18 @@ const StatsCard = ({ title, value, icon, iconBg }) => {
   );
 };
 
-const Stats = () => {
+const formatINR = (n) =>
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n || 0);
+
+const Stats = ({ dashboard }) => {
+  const d = dashboard || {};
   const statsData = [
-    {
-      title: 'Total Loans',
-      value: 'Rs. 847,250',
-      change: '+12.5%',
-      changeType: 'up',
-      icon: '💰',
-      iconBg: '#dcfce7',
-    },
-    {
-      title: 'Active Farmers',
-      value: '1,247',
-      change: '+8.2%',
-      changeType: 'up',
-      icon: '👥',
-      iconBg: '#dbeafe',
-    },
-    {
-      title: 'Pending KYC',
-      value: '23',
-      change: 'Requires attention',
-      changeType: 'attention',
-      icon: '⚠️',
-      iconBg: '#fef3c7',
-    },
-    {
-      title: 'Repayment Rate',
-      value: '94.2%',
-      change: '+2.1%',
-      changeType: 'up',
-      icon: '📈',
-      iconBg: '#dcfce7',
-    },
+    { title: 'Total Funded', value: formatINR(d.totalDisbursed), icon: '💰', iconBg: '#dcfce7' },
+    { title: 'Farmers', value: d.totalFarmers ?? '–', icon: '👥', iconBg: '#dbeafe' },
+    { title: 'Pending KYC', value: d.pendingKyc ?? '–', icon: '⚠️', iconBg: '#fef3c7' },
+    { title: 'Loans to Review', value: d.pendingLoans ?? '–', icon: '📋', iconBg: '#fef3c7' },
+    { title: 'Awaiting Funding', value: d.approvedLoans ?? '–', icon: '⏳', iconBg: '#dbeafe' },
+    { title: 'Outstanding', value: formatINR(d.totalOutstanding), icon: '📈', iconBg: '#dcfce7' },
   ];
 
   return (
@@ -83,8 +61,6 @@ const Stats = () => {
           key={index}
           title={stat.title}
           value={stat.value}
-          change={stat.change}
-          changeType={stat.changeType}
           icon={stat.icon}
           iconBg={stat.iconBg}
         />

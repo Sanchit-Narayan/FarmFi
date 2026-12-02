@@ -34,10 +34,11 @@ const farmerSchema = new mongoose.Schema({
       pincode: String
     }
   },
+  // Not Submitted -> Pending (documents uploaded) -> Verified | Rejected
   kycStatus: {
     type: String,
-    enum: ["Pending", "Verified", "Rejected"],
-    default: "Pending"
+    enum: ["Not Submitted", "Pending", "Verified", "Rejected"],
+    default: "Not Submitted"
   },
   kycDocuments: [{
     documentType: {
@@ -45,6 +46,11 @@ const farmerSchema = new mongoose.Schema({
       enum: ["ID Proof", "Address Proof", "Farm Ownership", "Other"]
     },
     fileUrl: String,
+    // Stored file on disk (under uploads/kyc) and its original details
+    storedName: String,
+    originalName: String,
+    mimeType: String,
+    size: Number,
     uploadedAt: {
       type: Date,
       default: Date.now
@@ -56,6 +62,8 @@ const farmerSchema = new mongoose.Schema({
     }
   }],
   kycVerifiedDate: Date,
+  kycSubmittedAt: Date,
+  kycRejectionReason: String,
   verifiedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User" // Admin who verified

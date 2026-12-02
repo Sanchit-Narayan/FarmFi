@@ -59,7 +59,11 @@ router.get(
         completedLoans,
         pendingLoans,
         totalPayments,
-        totalWallets
+        totalWallets,
+        pendingKyc,
+        approvedLoans,
+        rejectedLoans,
+        disbursedRows
       ] = await Promise.all([
         User.countDocuments(),
         Farmer.countDocuments(),
@@ -75,7 +79,24 @@ router.get(
           status: "Pending"
         }),
         Payment.countDocuments(),
-        Wallet.find()
+        Wallet.find(),
+        Farmer.countDocuments({ kycStatus: "Pending" }),
+        Loan.countDocuments({ status: "Approved" }),
+        Loan.countDocuments({ status: "Rejected" }),
+        Loan.aggregate([
+          { $match: { status: { $in: ["Active", "Completed"] } } },
+          {
+            $group: {
+              _id: null,
+              disbursed: { $sum: "$amount" },
+              outstanding: {
+                $sum: {
+                  $cond: [{ $eq: ["$status", "Active"] }, "$remainingBalance", 0]
+                }
+              }
+            }
+          }
+        ])
       ]);
 
       const totalWalletBalance =
@@ -96,7 +117,12 @@ router.get(
           completedLoans,
           pendingLoans,
           totalPayments,
-          totalWalletBalance
+          totalWalletBalance,
+          pendingKyc,
+          approvedLoans,
+          rejectedLoans,
+          totalDisbursed: disbursedRows[0]?.disbursed || 0,
+          totalOutstanding: disbursedRows[0]?.outstanding || 0
         }
       });
 
