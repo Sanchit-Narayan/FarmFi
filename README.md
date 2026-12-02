@@ -5,26 +5,26 @@ FarmFi is a comprehensive farming finance platform built with the MERN stack (Mo
 ## Features
 
 ### For Farmers
-- **KYC Verification**: Secure document upload and verification process.
-- **Loan Applications**: Apply for loans with detailed forms and tracking.
-- **Dashboard**: Monitor farm performance, active loans, and payments.
-- **Wallet Management**: View and manage transactions, balances, and history.
+- **KYC verification**: upload ID and farm ownership documents; see the review result and any rejection reason.
+- **Loan applications**: apply once verified; see the interest and total to repay up front.
+- **Dashboard**: every loan's stage, the next installment, overdue warnings, and one-click repayment.
+- **Wallet**: receive loan money, add or withdraw money (simulated), full transaction history.
 
 ### For Lenders
-- **Loan Opportunities**: Browse and invest in available loan requests.
-- **Dashboard**: Track investments, returns, and portfolio performance.
-- **Transaction History**: Detailed logs of lending activities.
+- **Browse loans**: approved loans with the farmer's verified profile and the interest you would earn.
+- **Fund a loan** from your wallet in one step.
+- **Investments**: repayment progress, money repaid to you, and what is still outstanding.
 
 ### For Admins
-- **User Management**: Oversee KYC reviews, loan approvals, and user accounts.
-- **System Overview**: Access statistics, recent activities, and quick actions.
-- **Loan and Payment Administration**: Manage loan requests, payments, and system settings.
+- **KYC reviews**: open documents, verify or reject with a reason.
+- **Loan requests**: approve or reject applications.
+- **Payments**: overdue installments, what's due soon, and what has been collected.
 
-### General Features
-- **Authentication**: Secure login and signup with session management.
-- **Responsive Design**: Optimized for desktop and mobile devices.
-- **Real-time Updates**: Dynamic dashboards and notifications.
-- **Data Persistence**: MongoDB for reliable data storage.
+### Under the hood
+- Session login with role-based access on every API route.
+- Money moves all-or-nothing: a failed step undoes the earlier ones, and two requests can never spend the same balance.
+- Works on phones: headers and the admin menu collapse into swipeable rows.
+- Automated API tests run the whole lending loop against a real MongoDB on every push.
 
 ## Tech Stack
 
@@ -118,9 +118,24 @@ FarmFi is a comprehensive farming finance platform built with the MERN stack (Mo
 | `npm run dev:server` | Backend only, restarting on changes |
 | `npm start` | Backend only, without watching |
 | `npm run seed` | Load demo data into an empty database (`-- --reset` to wipe first) |
+| `npm test` | API tests against an in-memory MongoDB (downloads MongoDB once, then cached) |
 | `npm run lint` | Run ESLint |
 | `npm run build` | Production build of the frontend into `dist/` |
 | `npm run preview` | Serve the production build locally |
+
+## 10-minute demo
+
+After `npm run seed -- --reset` and `npm run dev`, open http://localhost:5173. Every account's password is `demo1234`. Use **Log out** to switch accounts.
+
+1. **ravi** (farmer). The dashboard shows an overdue installment on his wheat loan. Click **Pay installment**, confirm, and watch the warning clear and *Still owed* drop. Open **Wallet** to see the repayment in the history.
+2. **priya** (lender). **My Investments** shows Ravi's repayment progress, and **Wallet** shows the money that just arrived.
+3. **arjun** (farmer). His KYC is waiting for review, so he can't apply for a loan yet.
+4. **admin**. In **KYC Reviews**, open Arjun's documents and verify him. In **Loan Requests**, approve Meena's certification loan (FL0004). In **Payments**, see what is overdue, due soon and collected.
+5. **vikram** (lender). **Browse Loans** now lists FL0004 (and FL0003). Fund one; ₹5,00,000 is already in his wallet.
+6. **meena** (farmer). The funded loan is *Active*, the money is in her wallet, and her first installment date is shown.
+7. **arjun** again. Now verified, he can **Apply for Loan**. Back as **admin**, the new request is waiting in **Loan Requests**.
+
+The same walkthrough runs automatically in `backend/tests/seed.test.js`.
 
 ## How the lending flow works
 
@@ -177,9 +192,14 @@ FarmFi is a comprehensive farming finance platform built with the MERN stack (Mo
 ```
 FarmFi/
 ├── backend/
-│   ├── models/          # Mongoose models (User, Farmer, Loan, etc.)
-│   ├── routes/          # API routes (auth, farmer, loan, etc.)
-│   └── server.js        # Express server setup
+│   ├── models/          # Mongoose models (User, Farmer, Loan, Payment, Wallet, ...)
+│   ├── routes/          # API routes (auth, kyc, loans, wallet, payments, ...)
+│   ├── services/        # Money movement: funding, repayments, wallets
+│   ├── middleware/      # Login and role checks
+│   ├── tests/           # API tests (npm test)
+│   ├── seed.js          # Demo data (npm run seed)
+│   ├── app.js           # Express app (routes, sessions, errors)
+│   └── server.js        # Starts the app: config check, MongoDB, background jobs
 ├── public/              # Static assets
 ├── src/
 │   ├── components/      # React components (pages, global components)

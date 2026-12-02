@@ -11,11 +11,10 @@ function Header() {
     <header className="header-1">
       <div className="container-1">
         {/* Logo / Brand */}
-        <div className="nav-brand">
-          <div className="logo">
-            <span className="logo-text">FarmFi</span>
-          </div>
-        </div>
+        <Link to="/" className="home-brand">
+          <span className="home-brand-icon" aria-hidden="true">🌾</span>
+          <span>FarmFi</span>
+        </Link>
 
         {/* Navigation Menu */}
         <nav className="nav-menu">

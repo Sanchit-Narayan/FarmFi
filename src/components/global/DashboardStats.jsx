@@ -82,8 +82,13 @@ const DashboardStats = ({ dashboard, loans = [], kycStatus, loading, error, onRe
 
       <div className="stats-card">
         <div className="stats-content">
-          <div className="stats-label">Next Payment</div>
-          <div className="stats-value">
+          <div className="stats-label">
+            {stats.nextPayment?.status === 'Overdue' ? 'Overdue payment' : 'Next Payment'}
+          </div>
+          <div
+            className="stats-value"
+            style={stats.nextPayment?.status === 'Overdue' ? { color: '#dc2626' } : undefined}
+          >
             {stats.nextPayment ? formatDate(stats.nextPayment.dueDate) : 'None due'}
           </div>
           {stats.nextPayment && (

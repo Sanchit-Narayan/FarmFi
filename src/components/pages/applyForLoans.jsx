@@ -691,7 +691,7 @@ const styles = {
     margin: '0 auto',
     backgroundColor: 'white',
     borderRadius: '12px',
-    padding: '40px',
+    padding: 'clamp(20px, 5vw, 40px)',
     boxShadow: '0 4px 6px rgba(0,0,0,0.07)'
   },
   progressSteps: {
@@ -782,7 +782,8 @@ const styles = {
   },
   formRow: {
     display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
+    // Two columns on wide screens, one on phones
+    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
     gap: '20px',
     marginBottom: '20px'
   },

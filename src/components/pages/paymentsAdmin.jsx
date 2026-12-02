@@ -70,7 +70,7 @@ const PaymentsAdmin = () => {
   return (
     <div className="pa-page">
       <Sidebar />
-      <main className="pa-content">
+      <main className="pa-content admin-main">
         <h1 className="pa-title">Payments</h1>
         <p className="pa-subtitle">
           Every funded loan is repaid in monthly installments from the farmer&apos;s wallet to the lender&apos;s.
