@@ -1,58 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 
-const DashboardStats = () => {
-  const [stats, setStats] = useState({
-    activeLoans: 0,
-    totalBorrowed: 0,
-    kycStatus: 'Pending',
-    nextPayment: null
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+// Summary cards for the farmer dashboard. Data comes from the page.
+const DashboardStats = ({ dashboard, loans = [], kycStatus, loading, error, onRetry }) => {
+  const nextPayment = loans
+    .map((l) => l.nextPayment)
+    .filter(Boolean)
+    .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))[0];
 
-  useEffect(() => {
-    fetchDashboardStats();
-  }, []);
-
-  const fetchDashboardStats = async () => {
-    try {
-      setLoading(true);
-      console.log('🔄 Fetching dashboard stats...');
-
-      const url = '/api/dashboard/farmer';
-      console.log('📍 Fetching from:', url);
-
-      const response = await fetch(url, {
-        method: 'GET',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      });
-
-      console.log('📥 Response status:', response.status);
-      console.log('📥 Response ok:', response.ok);
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error('❌ Error response:', errorText);
-        throw new Error(`Failed to fetch dashboard stats: ${response.status}`);
-      }
-
-      const data = await response.json();
-      console.log('✅ Data received:', data);
-      setStats({
-        activeLoans: data.dashboard.activeLoans || 0,
-        totalBorrowed: data.dashboard.totalBorrowed || 0,
-        kycStatus: data.dashboard.farmerProfile?.kycStatus || 'Pending',
-        nextPayment: null
-      });
-      setLoading(false);
-    } catch (err) {
-      console.error('❌ Fetch error:', err);
-      setError(err.message);
-      setLoading(false);
-    }
+  const stats = {
+    activeLoans: dashboard?.activeLoans || 0,
+    walletBalance: dashboard?.walletBalance || 0,
+    kycStatus: kycStatus || 'Not Submitted',
+    nextPayment,
   };
 
   const formatCurrency = (amount) => {
@@ -86,7 +45,7 @@ const DashboardStats = () => {
       <div className="error-message">
         <span>⚠️</span>
         <p>Error loading dashboard stats: {error}</p>
-        <button onClick={fetchDashboardStats}>Retry</button>
+        <button onClick={onRetry}>Retry</button>
       </div>
     );
   }
@@ -103,20 +62,20 @@ const DashboardStats = () => {
 
       <div className="stats-card">
         <div className="stats-content">
-          <div className="stats-label">Total Borrowed</div>
-          <div className="stats-value">{formatCurrency(stats.totalBorrowed)}</div>
+          <div className="stats-label">Wallet Balance</div>
+          <div className="stats-value">{formatCurrency(stats.walletBalance)}</div>
         </div>
-        <div className="stats-icon dollar">$</div>
+        <div className="stats-icon dollar">₹</div>
       </div>
 
       <div className="stats-card">
         <div className="stats-content">
           <div className="stats-label">KYC Status</div>
-          <div className={`stats-value ${stats.kycStatus.toLowerCase()}`}>
+          <div className={`stats-value ${stats.kycStatus.toLowerCase().replace(' ', '-')}`}>
             {stats.kycStatus}
           </div>
         </div>
-        <div className={`stats-icon ${stats.kycStatus.toLowerCase()}`}>
+        <div className="stats-icon">
           {stats.kycStatus === 'Verified' ? '✓' : '⏳'}
         </div>
       </div>
@@ -125,13 +84,16 @@ const DashboardStats = () => {
         <div className="stats-content">
           <div className="stats-label">Next Payment</div>
           <div className="stats-value">
-            {formatDate(stats.nextPayment)}
+            {stats.nextPayment ? formatDate(stats.nextPayment.dueDate) : 'None due'}
           </div>
+          {stats.nextPayment && (
+            <div className="stats-label">{formatCurrency(stats.nextPayment.amount)}</div>
+          )}
         </div>
         <div className="stats-icon calendar">📅</div>
       </div>
 
-      <style jsx>{`
+      <style>{`
         .stats-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -205,6 +167,15 @@ const DashboardStats = () => {
 
         .stats-value.pending {
           color: #f59e0b;
+        }
+
+        .stats-value.rejected {
+          color: #dc2626;
+        }
+
+        .stats-value.not-submitted {
+          color: #6b7280;
+          font-size: 22px;
         }
 
         .stats-icon {

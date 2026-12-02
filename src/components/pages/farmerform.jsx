@@ -1,99 +1,152 @@
-// FarmerForm.jsx
-import { useState } from "react";
+// Farmer profile page: view and edit your own profile (/profile)
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import Header_KYC from "../global/Header_KYC";
+import api, { errorMessage } from "../../api/client";
+import { useAuth } from "../../auth/authContext";
 import "./farmerform.css";
 
+// Same values as the loan application form
 const FARM_TYPES = [
-  "Crop farming",
-  "Dairy farming",
-  "Poultry farming",
-  "Horticulture",
-  "Aquaculture",
-  "Mixed farming",
+  "Wheat",
+  "Rice",
+  "Coffee",
+  "Cotton",
+  "Maize",
+  "Vegetable",
+  "Dairy",
+  "Poultry",
+  "Mixed",
   "Other",
 ];
 
-const KYC_OPTIONS = ["pending", "verified", "rejected"];
-
 const kycConfig = {
-  "":         { label: "Not set",  className: "kyc-default",  dot: "⬤" },
-  pending:    { label: "Pending",  className: "kyc-pending",  dot: "●" },
-  verified:   { label: "Verified", className: "kyc-verified", dot: "✔" },
-  rejected:   { label: "Rejected", className: "kyc-rejected", dot: "✖" },
+  "Not Submitted": { label: "Not submitted", className: "kyc-default", dot: "⬤" },
+  Pending:         { label: "Under review",  className: "kyc-pending", dot: "●" },
+  Verified:        { label: "Verified",      className: "kyc-verified", dot: "✔" },
+  Rejected:        { label: "Rejected",      className: "kyc-rejected", dot: "✖" },
 };
 
-const initialForm = {
-  fullName:       "",
-  email:          "",
-  phone:          "",
+const emptyForm = {
+  fullName: "",
+  email: "",
+  phone: "",
   profilePicture: "",
-  farmName:       "",
-  farmType:       "",
-  farmSizeAcres:  "",
-  address:        "",
-  city:           "",
-  state:          "",
-  pincode:        "",
-  country:        "",
-  kycStatus:      "",
-  kycVerifiedAt:  "",
-  verifiedBy:     "",
-  totalBorrowed:  0,
-  activeLoanCount: 0,
-  creditScore:    0,
+  farmName: "",
+  farmType: "",
+  farmSizeAcres: "",
+  address: "",
+  city: "",
+  state: "",
+  pincode: "",
+  country: "",
 };
+
+// Profile document from the API -> flat form fields
+const toForm = (p = {}) => ({
+  fullName: p.fullName || "",
+  email: p.email || "",
+  phone: p.phone || "",
+  profilePicture: p.profilePicture || "",
+  farmName: p.farmDetails?.farmName || "",
+  farmType: p.farmDetails?.farmType || "",
+  farmSizeAcres: p.farmDetails?.farmSize ?? "",
+  address: p.farmDetails?.location?.address || "",
+  city: p.farmDetails?.location?.city || "",
+  state: p.farmDetails?.location?.state || "",
+  pincode: p.farmDetails?.location?.pincode || "",
+  country: p.farmDetails?.location?.country || "",
+});
 
 function FarmerForm() {
-  const [form, setForm] = useState(initialForm);
+  const { refresh } = useAuth();
+  const [profile, setProfile] = useState(null);
+  const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
-  const [saved, setSaved] = useState(false);
+  const [status, setStatus] = useState({ loading: true, saving: false, saved: false, error: "" });
+
+  useEffect(() => {
+    api
+      .get("/farmers/me")
+      .then(({ data }) => {
+        setProfile(data.data);
+        setForm(toForm(data.data));
+        setStatus((s) => ({ ...s, loading: false }));
+      })
+      .catch((err) =>
+        setStatus((s) => ({ ...s, loading: false, error: errorMessage(err, "Could not load your profile.") }))
+      );
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: false }));
-    setSaved(false);
+    setStatus((s) => ({ ...s, saved: false }));
   };
 
   const validate = () => {
     const newErrors = {};
     if (!form.fullName.trim()) newErrors.fullName = true;
+    if (!form.phone.trim()) newErrors.phone = true;
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = validate();
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
     }
-    // Replace with your actual API call
-    console.log("Submitting farmer:", form);
-    setSaved(true);
+    setStatus((s) => ({ ...s, saving: true, error: "" }));
+    try {
+      const { email: _email, ...editable } = form; // email belongs to the account
+      const { data } = await api.put("/farmers/me", editable);
+      setProfile(data.data);
+      setForm(toForm(data.data));
+      setStatus((s) => ({ ...s, saving: false, saved: true }));
+      refresh(); // header shows the new name
+    } catch (err) {
+      setStatus((s) => ({ ...s, saving: false, error: errorMessage(err, "Could not save your profile.") }));
+    }
   };
 
   const handleReset = () => {
-    setForm(initialForm);
+    setForm(toForm(profile || {}));
     setErrors({});
-    setSaved(false);
+    setStatus((s) => ({ ...s, saved: false, error: "" }));
   };
 
-  const kyc = kycConfig[form.kycStatus] || kycConfig[""];
+  const kyc = kycConfig[profile?.kycStatus] || kycConfig["Not Submitted"];
 
   const avatarFallback = form.fullName
     ? form.fullName.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()
     : "👤";
 
+  if (status.loading) {
+    return (
+      <>
+        <Header_KYC />
+        <div className="farmer-dashboard"><p>Loading your profile…</p></div>
+      </>
+    );
+  }
+
   return (
+    <>
+    <Header_KYC />
     <div className="farmer-dashboard">
 
       {/* ── Header ── */}
       <div className="page-header">
         <div className="page-header-left">
-          <h1>Farmer profile</h1>
-          <p>Manage and update farmer information</p>
+          <h1>My profile</h1>
+          <p>Keep your contact and farm details up to date. Lenders see your farm details.</p>
         </div>
-        <span className="collection-badge">⚡ Farmers collection</span>
+        <span className={`kyc-badge ${kyc.className}`}>
+          KYC: {kyc.dot} {kyc.label}
+        </span>
       </div>
 
       {/* ── Stat Cards ── */}
@@ -101,16 +154,16 @@ function FarmerForm() {
         <div className="stat-card green">
           <div className="stat-label">Total borrowed</div>
           <div className="stat-value">
-            ₹{Number(form.totalBorrowed || 0).toLocaleString("en-IN")}
+            ₹{Number(profile?.totalBorrowed || 0).toLocaleString("en-IN")}
           </div>
         </div>
         <div className="stat-card blue">
           <div className="stat-label">Active loans</div>
-          <div className="stat-value">{form.activeLoanCount || 0}</div>
+          <div className="stat-value">{profile?.activeLoanCount || 0}</div>
         </div>
         <div className="stat-card amber">
-          <div className="stat-label">Credit score</div>
-          <div className="stat-value">{form.creditScore || 0}</div>
+          <div className="stat-label">Documents on file</div>
+          <div className="stat-value">{profile?.kycDocuments?.length || 0}</div>
         </div>
       </div>
 
@@ -171,17 +224,13 @@ function FarmerForm() {
             </div>
             <div className="field">
               <label htmlFor="email">Email address</label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                placeholder="ramesh@example.com"
-                value={form.email}
-                onChange={handleChange}
-              />
+              <input type="email" id="email" name="email" value={form.email} readOnly />
+              <span className="hint">Linked to your account</span>
             </div>
             <div className="field">
-              <label htmlFor="phone">Phone number</label>
+              <label htmlFor="phone">
+                Phone number <span className="required-star">*</span>
+              </label>
               <input
                 type="tel"
                 id="phone"
@@ -189,7 +238,13 @@ function FarmerForm() {
                 placeholder="+91 99999 99999"
                 value={form.phone}
                 onChange={handleChange}
+                className={errors.phone ? "error" : ""}
               />
+              {errors.phone && (
+                <span className="hint" style={{ color: "#e11d48" }}>
+                  Phone number is required
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -307,150 +362,48 @@ function FarmerForm() {
           </div>
         </div>
 
-        {/* ── KYC & Verification ── */}
+        {/* ── KYC ── */}
         <div className="form-section">
           <div className="section-header">
             <div className="section-icon icon-rose">🛡️</div>
-            <span className="section-title">KYC &amp; verification</span>
+            <span className="section-title">KYC verification</span>
           </div>
-          <div className="grid-2">
-            <div className="field">
-              <label htmlFor="kycStatus">KYC status</label>
-              <select
-                id="kycStatus"
-                name="kycStatus"
-                value={form.kycStatus}
-                onChange={handleChange}
-              >
-                <option value="">Not set</option>
-                {KYC_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    {s.charAt(0).toUpperCase() + s.slice(1)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label>Status indicator</label>
-              <div style={{ paddingTop: "4px" }}>
-                <span className={`kyc-badge ${kyc.className}`}>
-                  {kyc.dot} {kyc.label}
-                </span>
-              </div>
-            </div>
-            <div className="field">
-              <label htmlFor="kycVerifiedAt">KYC verified at</label>
-              <input
-                type="datetime-local"
-                id="kycVerifiedAt"
-                name="kycVerifiedAt"
-                value={form.kycVerifiedAt}
-                onChange={handleChange}
-              />
-              <span className="hint">Leave blank if not yet verified</span>
-            </div>
-            <div className="field">
-              <label htmlFor="verifiedBy">Verified by (User ID)</label>
-              <input
-                type="text"
-                id="verifiedBy"
-                name="verifiedBy"
-                placeholder="ObjectId reference"
-                value={form.verifiedBy}
-                onChange={handleChange}
-              />
-              <span className="hint">References the User collection</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Financial Info ── */}
-        <div className="form-section">
-          <div className="section-header">
-            <div className="section-icon icon-amber">📊</div>
-            <span className="section-title">Financial info</span>
-          </div>
-          <div className="grid-3">
-            <div className="field">
-              <label htmlFor="totalBorrowed">Total borrowed (₹)</label>
-              <input
-                type="number"
-                id="totalBorrowed"
-                name="totalBorrowed"
-                placeholder="0"
-                min="0"
-                value={form.totalBorrowed}
-                onChange={handleChange}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="activeLoanCount">Active loans</label>
-              <input
-                type="number"
-                id="activeLoanCount"
-                name="activeLoanCount"
-                placeholder="0"
-                min="0"
-                value={form.activeLoanCount}
-                onChange={handleChange}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="creditScore">Credit score</label>
-              <input
-                type="number"
-                id="creditScore"
-                name="creditScore"
-                placeholder="0"
-                min="0"
-                max="900"
-                value={form.creditScore}
-                onChange={handleChange}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* ── System Fields ── */}
-        <div className="form-section system-section">
-          <div className="section-header">
-            <div className="section-icon icon-slate">🔒</div>
-            <span className="section-title">System fields (read-only)</span>
-          </div>
-          <div className="grid-2">
-            <div className="field">
-              <label>User ID</label>
-              <input readOnly value="Auto-assigned on creation" />
-              <span className="hint">ObjectId — references User collection</span>
-            </div>
-            <div className="field">
-              <label>Created at</label>
-              <input readOnly value={new Date().toLocaleString("en-IN")} />
-            </div>
-            <div className="field">
-              <label>Updated at</label>
-              <input readOnly value={new Date().toLocaleString("en-IN")} />
-            </div>
-          </div>
+          <p style={{ margin: 0 }}>
+            Status: <span className={`kyc-badge ${kyc.className}`}>{kyc.dot} {kyc.label}</span>
+            {profile?.kycStatus === "Rejected" && profile?.kycRejectionReason && (
+              <> · Reason: {profile.kycRejectionReason}</>
+            )}
+          </p>
+          {profile?.kycStatus !== "Verified" && (
+            <p style={{ marginTop: "0.75rem" }}>
+              <Link to="/kyc-verification">Upload your KYC documents →</Link>
+            </p>
+          )}
         </div>
 
         {/* ── Actions ── */}
         <div className="form-actions">
-          {saved && (
+          {status.saved && (
             <span style={{ fontSize: "0.85rem", color: "#16a34a", alignSelf: "center" }}>
-              ✔ Farmer saved successfully
+              ✔ Profile saved
+            </span>
+          )}
+          {status.error && (
+            <span role="alert" style={{ fontSize: "0.85rem", color: "#e11d48", alignSelf: "center" }}>
+              {status.error}
             </span>
           )}
           <button type="button" className="btn-reset" onClick={handleReset}>
             Reset
           </button>
-          <button type="submit" className="btn-save">
-            💾 Save farmer
+          <button type="submit" className="btn-save" disabled={status.saving}>
+            {status.saving ? "Saving…" : "💾 Save profile"}
           </button>
         </div>
 
       </form>
     </div>
+    </>
   );
 }
 export default FarmerForm;

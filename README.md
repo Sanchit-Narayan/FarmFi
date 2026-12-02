@@ -122,6 +122,17 @@ FarmFi is a comprehensive farming finance platform built with the MERN stack (Mo
 | `npm run build` | Production build of the frontend into `dist/` |
 | `npm run preview` | Serve the production build locally |
 
+## How the lending flow works
+
+1. **Farmer signs up** and gets an empty wallet. Their KYC starts as *Not Submitted*.
+2. **Farmer uploads KYC documents** (ID proof and farm ownership are required; PDF, JPG or PNG up to 5 MB). Files are stored in `uploads/kyc/` (git-ignored) and only the farmer and admins can open them. KYC moves to *Pending*.
+3. **Admin reviews KYC** on *KYC Reviews* and verifies it or rejects it with a reason. A rejected farmer can upload again.
+4. **Verified farmer applies for a loan.** The platform sets the interest rate (12% a year) and the due date. The loan is *Pending*.
+5. **Admin approves or rejects the loan** on *Loan Requests*. An approved loan appears in every lender's *Browse Loans*.
+6. **Lender funds the loan** from their wallet. The full amount moves to the farmer's wallet and the loan becomes *Active*. If any step fails, the earlier steps are undone, so money is never lost or duplicated.
+
+Repayments and wallet top-ups come next (Phase 4).
+
 ## Usage
 
 1. **Sign Up/Login**: Sign up as a Farmer or Lender (this also creates your profile), or log in with a demo account. Admins are created by the seed script.

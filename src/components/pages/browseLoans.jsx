@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Header_Lender from '../global/Header_Lender';
+import api, { errorMessage } from '../../api/client';
+import { expectedInterest, formatINR } from '../../utils/format';
 
 // CSS Styles
 const styles = `
@@ -346,161 +349,212 @@ body {
     padding: 24px;
   }
 }
+.page-message {
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.page-message.error { background: #FEF2F2; color: #B91C1C; }
+.page-message.success { background: #F0FDF4; color: #15803D; }
+
+.wallet-pill {
+  margin-left: auto;
+  white-space: nowrap;
+  background: #F0FDF4;
+  color: #15803D;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.farmer-avatar.initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #D1FAE5;
+  color: #065F46;
+  font-weight: 700;
+}
+
+.confirm-box {
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 14px;
+  color: #374151;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.confirm-actions button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirm-actions .cancel { background: #E5E7EB; color: #374151; }
+.confirm-actions .confirm { background: #10B981; color: white; }
+.confirm-actions button:disabled, .fund-button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 48px;
+  background: white;
+  border-radius: 12px;
+  color: #6B7280;
+}
 `;
 
-// Header Component
-const Header = () => {
-  return (
-    <header className="header">
-      <div className="header-left">
-        <div className="logo">
-          <div className="logo-icon">🌾</div>
-          <span>FarmFi</span>
-        </div>
-        <nav className="nav">
-          <a href="#" className="nav-item">Dashboard</a>
-          <a href="#" className="nav-item active">Browse Loans</a>
-          <a href="#" className="nav-item">My Investments</a>
-          <a href="#" className="nav-item">Analytics</a>
-        </nav>
-      </div>
-      <div className="header-right">
-        <div className="balance-info">
-          <div className="balance-label">Balance:</div>
-          <div className="balance-amount">$12,450</div>
-        </div>
-        <div className="profile-pic">
-          <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=user" alt="Profile" />
-        </div>
-      </div>
-    </header>
-  );
-};
+const initials = (name = '') =>
+  name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
 
 // Loan Card Component
-const LoanCard = ({ loan }) => {
-  const progressPercentage = (loan.fundingProgress / loan.loanAmount) * 100;
-  
+const LoanCard = ({ loan, walletBalance, busy, onFund }) => {
+  const [confirming, setConfirming] = useState(false);
+  const farmer = loan.farmerId || {};
+  const farm = farmer.farmDetails || {};
+  const interest = expectedInterest(loan);
+  const enough = walletBalance >= loan.amount;
+
   return (
     <div className="loan-card">
       <div className="loan-header">
         <div className="farmer-info">
-          <div className="farmer-avatar">
-            <img src={loan.farmerAvatar} alt={loan.farmerName} />
-          </div>
+          <div className="farmer-avatar initials">{initials(farmer.fullName)}</div>
           <div className="farmer-details">
-            <h3>{loan.farmerName}</h3>
-            <p>Verified Farmer</p>
+            <h3>{farmer.fullName}</h3>
+            <p>
+              {[farm.farmType && `${farm.farmType} farm`, farm.farmSize && `${farm.farmSize} acres`, farm.location?.state]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
           </div>
         </div>
-        <span className="kyc-badge">KYC Verified</span>
+        {farmer.kycStatus === 'Verified' && <span className="kyc-badge">KYC Verified</span>}
       </div>
-      
-      <h2 className="loan-title">{loan.title}</h2>
-      <p className="loan-description">{loan.description}</p>
-      
+
+      <h2 className="loan-title">{loan.purpose}</h2>
+      <p className="loan-description">
+        Loan {loan.loanId}
+        {farmer.totalBorrowed ? ` · Has borrowed ${formatINR(farmer.totalBorrowed)} on FarmFi before` : ' · First loan on FarmFi'}
+      </p>
+
       <div className="loan-details">
         <div className="detail-row">
           <span className="detail-label">Loan Amount:</span>
-          <span className="detail-value">${loan.loanAmount.toLocaleString()}</span>
+          <span className="detail-value">{formatINR(loan.amount)}</span>
         </div>
         <div className="detail-row">
           <span className="detail-label">Interest Rate:</span>
-          <span className="detail-value green">{loan.interestRate}% APR</span>
+          <span className="detail-value green">{loan.interestRate}% p.a.</span>
         </div>
         <div className="detail-row">
           <span className="detail-label">Duration:</span>
-          <span className="detail-value">{loan.duration} months</span>
+          <span className="detail-value">{loan.durationMonths} months</span>
+        </div>
+        <div className="detail-row">
+          <span className="detail-label">You earn (approx.):</span>
+          <span className="detail-value green">{formatINR(interest)}</span>
         </div>
       </div>
-      
-      <div className="progress-section">
-        <div className="progress-header">
-          <span className="progress-label">Funding Progress</span>
-          <span className="progress-amount">
-            ${loan.fundingProgress.toLocaleString()} / ${loan.loanAmount.toLocaleString()}
-          </span>
+
+      {confirming ? (
+        <div className="confirm-box">
+          {enough ? (
+            <>
+              Fund <strong>{formatINR(loan.amount)}</strong> from your wallet? Your balance will be{' '}
+              {formatINR(walletBalance - loan.amount)}.
+            </>
+          ) : (
+            <>Your wallet has {formatINR(walletBalance)}. Add money to your wallet to fund this loan.</>
+          )}
+          <div className="confirm-actions">
+            <button className="cancel" onClick={() => setConfirming(false)} disabled={busy}>
+              Cancel
+            </button>
+            {enough && (
+              <button className="confirm" onClick={() => onFund(loan)} disabled={busy}>
+                {busy ? 'Funding…' : 'Confirm'}
+              </button>
+            )}
+          </div>
         </div>
-        <div className="progress-bar-container">
-          <div className="progress-bar" style={{ width: `${progressPercentage}%` }}></div>
-        </div>
-      </div>
-      
-      <button className="fund-button">Fund This Loan</button>
+      ) : (
+        <button className="fund-button" onClick={() => setConfirming(true)} disabled={busy}>
+          Fund This Loan
+        </button>
+      )}
     </div>
   );
 };
 
+const SORTS = {
+  newest: { label: 'Newest first', fn: () => 0 },
+  amountAsc: { label: 'Smallest amount', fn: (a, b) => a.amount - b.amount },
+  amountDesc: { label: 'Largest amount', fn: (a, b) => b.amount - a.amount },
+  shortest: { label: 'Shortest term', fn: (a, b) => a.durationMonths - b.durationMonths },
+};
+
 // Main App Component
 const BrowseLoans = () => {
-  const loans = [
-    {
-      id: 1,
-      farmerName: "Maria Santos",
-      farmerAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=maria",
-      title: "Corn Seed Investment",
-      description: "Need funding for high-quality corn seeds for upcoming planting season. Expected harvest in 4 months.",
-      loanAmount: 2500,
-      interestRate: 8.5,
-      duration: 6,
-      fundingProgress: 1200
-    },
-    {
-      id: 2,
-      farmerName: "James Wilson",
-      farmerAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=james",
-      title: "Tractor Equipment",
-      description: "Purchasing modern tractor equipment to increase farm productivity and efficiency.",
-      loanAmount: 8000,
-      interestRate: 7.8,
-      duration: 12,
-      fundingProgress: 3200
-    },
-    {
-      id: 3,
-      farmerName: "Ana Rodriguez",
-      farmerAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=ana",
-      title: "Organic Fertilizer",
-      description: "Investment in organic fertilizers to improve soil quality and crop yield for vegetable farming.",
-      loanAmount: 1800,
-      interestRate: 9.2,
-      duration: 4,
-      fundingProgress: 900
-    },
-    {
-      id: 4,
-      farmerName: "Robert Chen",
-      farmerAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=robert",
-      title: "Irrigation System",
-      description: "Installing modern drip irrigation system to optimize water usage and improve crop yields.",
-      loanAmount: 5500,
-      interestRate: 8,
-      duration: 9,
-      fundingProgress: 2200
-    },
-    {
-      id: 5,
-      farmerName: "Sarah Johnson",
-      farmerAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=sarah",
-      title: "Greenhouse Expansion",
-      description: "Expanding greenhouse facilities to increase production capacity for organic vegetables.",
-      loanAmount: 12000,
-      interestRate: 7.5,
-      duration: 18,
-      fundingProgress: 4800
-    },
-    {
-      id: 6,
-      farmerName: "Michael Brown",
-      farmerAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=michael",
-      title: "Livestock Feed",
-      description: "Purchasing quality feed for dairy cattle to maintain milk production during winter season.",
-      loanAmount: 3200,
-      interestRate: 8.8,
-      duration: 5,
-      fundingProgress: 1600
+  const [loans, setLoans] = useState([]);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [farmType, setFarmType] = useState('all');
+  const [sort, setSort] = useState('newest');
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+  const [message, setMessage] = useState({ type: '', text: '' });
+
+  const load = useCallback(async () => {
+    try {
+      const [available, wallet] = await Promise.all([
+        api.get('/loans/available'),
+        api.get('/wallet/me').catch(() => ({ data: { wallet: { balance: 0 } } })),
+      ]);
+      setLoans(available.data.loans);
+      setWalletBalance(wallet.data.wallet?.balance || 0);
+    } catch (err) {
+      setMessage({ type: 'error', text: errorMessage(err, 'Could not load loans.') });
+    } finally {
+      setLoading(false);
     }
-  ];
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const fund = async (loan) => {
+    setBusyId(loan._id);
+    setMessage({ type: '', text: '' });
+    try {
+      const { data } = await api.post(`/loans/${loan._id}/fund`);
+      setMessage({ type: 'success', text: data.message });
+      await load();
+    } catch (err) {
+      setMessage({ type: 'error', text: errorMessage(err, 'Could not fund this loan.') });
+      await load();
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const farmTypes = [...new Set(loans.map((l) => l.farmerId?.farmDetails?.farmType).filter(Boolean))];
+  const visible = loans
+    .filter((l) => farmType === 'all' || l.farmerId?.farmDetails?.farmType === farmType)
+    .sort(SORTS[sort].fn);
 
   return (
     <>
@@ -514,21 +568,57 @@ const BrowseLoans = () => {
               Discover and fund agricultural loan requests from verified farmers
             </p>
           </div>
-          
+
+          {message.text && (
+            <div className={`page-message ${message.type}`} role={message.type === 'error' ? 'alert' : 'status'}>
+              {message.text}{' '}
+              {message.type === 'success' && <Link to="/investments">See your investments →</Link>}
+            </div>
+          )}
+
           <div className="controls">
-            <select className="category-dropdown">
-              <option>All Categories</option>
+            <select
+              className="category-dropdown"
+              value={farmType}
+              onChange={(e) => setFarmType(e.target.value)}
+              aria-label="Farm type"
+            >
+              <option value="all">All farm types</option>
+              {farmTypes.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
             </select>
-            <button className="filter-button">
-              <span>🔍</span>
-              <span>Filter</span>
-            </button>
+            <select
+              className="category-dropdown"
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              aria-label="Sort loans"
+            >
+              {Object.entries(SORTS).map(([key, s]) => (
+                <option key={key} value={key}>{s.label}</option>
+              ))}
+            </select>
+            <span className="wallet-pill">Wallet: {formatINR(walletBalance)}</span>
           </div>
-          
+
           <div className="loans-grid">
-            {loans.map(loan => (
-              <LoanCard key={loan.id} loan={loan} />
-            ))}
+            {loading ? (
+              <div className="empty-state">Loading loans…</div>
+            ) : visible.length === 0 ? (
+              <div className="empty-state">
+                No loans are waiting for funding right now. New requests appear here once an admin approves them.
+              </div>
+            ) : (
+              visible.map((loan) => (
+                <LoanCard
+                  key={loan._id}
+                  loan={loan}
+                  walletBalance={walletBalance}
+                  busy={busyId === loan._id}
+                  onFund={fund}
+                />
+              ))
+            )}
           </div>
         </main>
       </div>

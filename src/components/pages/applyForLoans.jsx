@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import Header_KYC from '../global/Header_KYC';
 
 const LoanApplicationForm = () => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -53,6 +54,10 @@ const LoanApplicationForm = () => {
         
         const data = await response.json();
         
+        if (data.profile && data.profile.kycStatus !== 'Verified') {
+          throw new Error('Your KYC must be verified before you can apply for a loan. Go to KYC Verification from the menu.');
+        }
+
         if (data.profile) {
           // Set the farmer ID from the profile
           setFarmerId(data.profile._id); 
@@ -278,6 +283,8 @@ const LoanApplicationForm = () => {
   }
 
   return (
+    <>
+    <Header_KYC />
     <div style={styles.container}>
       <div style={styles.header}>
         <h1 style={styles.headerTitle}>Apply for Loan</h1>
@@ -652,6 +659,7 @@ const LoanApplicationForm = () => {
         )}
       </div>
     </div>
+    </>
   );
 };
 

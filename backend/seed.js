@@ -12,6 +12,8 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import dotenv from "dotenv";
+import fs from "node:fs";
+import path from "node:path";
 
 import User from "./models/User.js";
 import Farmer from "./models/Farmer.js";
@@ -20,11 +22,37 @@ import Loan from "./models/Loan.js";
 import Payment from "./models/Payment.js";
 import Wallet from "./models/Wallet.js";
 import Transaction from "./models/Transaction.js";
+import { KYC_UPLOAD_DIR } from "./config/paths.js";
 
 dotenv.config();
 
 const DEMO_PASSWORD = "demo1234";
 const reset = process.argv.includes("--reset");
+
+/* A one-page PDF that just says what it is, so admins can open demo documents. */
+const placeholderPdf = (text) => {
+  const content = `BT /F1 20 Tf 60 700 Td (${text.replace(/[()\\]/g, "")}) Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets = [];
+  objects.forEach((obj, i) => {
+    offsets.push(pdf.length);
+    pdf += `${i + 1} 0 obj\n${obj}\nendobj\n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  offsets.forEach((o) => {
+    pdf += `${String(o).padStart(10, "0")} 00000 n \n`;
+  });
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return pdf;
+};
 
 const monthsFromNow = (n) => {
   const d = new Date();
@@ -81,11 +109,21 @@ const main = async () => {
     kycVerifiedDate: new Date(),
     verifiedBy: admin._id
   };
-  const doc = (documentType, status) => ({
-    documentType,
-    fileUrl: `/uploads/demo/${documentType.toLowerCase().replace(/ /g, "-")}.pdf`,
-    verificationStatus: status
-  });
+  fs.mkdirSync(KYC_UPLOAD_DIR, { recursive: true });
+  const doc = (owner, documentType, status) => {
+    const slug = documentType.toLowerCase().replace(/ /g, "-");
+    const storedName = `demo-${owner}-${slug}.pdf`;
+    const pdf = placeholderPdf(`FarmFi demo: ${documentType} for ${owner}`);
+    fs.writeFileSync(path.join(KYC_UPLOAD_DIR, storedName), pdf);
+    return {
+      documentType,
+      storedName,
+      originalName: `${slug}.pdf`,
+      mimeType: "application/pdf",
+      size: Buffer.byteLength(pdf),
+      verificationStatus: status
+    };
+  };
 
   const [raviF, meenaF] = await Farmer.create([
     {
@@ -100,7 +138,7 @@ const main = async () => {
         location: { address: "Village Rampur", city: "Ludhiana", state: "Punjab", country: "India", pincode: "141001" }
       },
       ...verified,
-      kycDocuments: [doc("ID Proof", "Verified"), doc("Farm Ownership", "Verified")]
+      kycDocuments: [doc("ravi", "ID Proof", "Verified"), doc("ravi", "Farm Ownership", "Verified")]
     },
     {
       userId: meena._id,
@@ -114,7 +152,7 @@ const main = async () => {
         location: { address: "Near Canal Road", city: "Nashik", state: "Maharashtra", country: "India", pincode: "422001" }
       },
       ...verified,
-      kycDocuments: [doc("ID Proof", "Verified"), doc("Address Proof", "Verified")]
+      kycDocuments: [doc("meena", "ID Proof", "Verified"), doc("meena", "Farm Ownership", "Verified")]
     },
     {
       userId: arjun._id,
@@ -128,7 +166,8 @@ const main = async () => {
         location: { address: "Main Road", city: "Guntur", state: "Andhra Pradesh", country: "India", pincode: "522001" }
       },
       kycStatus: "Pending",
-      kycDocuments: [doc("ID Proof", "Pending"), doc("Farm Ownership", "Pending")]
+      kycSubmittedAt: new Date(),
+      kycDocuments: [doc("arjun", "ID Proof", "Pending"), doc("arjun", "Farm Ownership", "Pending")]
     }
   ]);
 

@@ -1,7 +1,7 @@
 
 import React from 'react';
 
-export const Button = ({ children, onClick, variant = 'primary', fullWidth = false }) => {
+export const Button = ({ children, onClick, variant = 'primary', fullWidth = false, disabled = false, type = 'button' }) => {
   const baseStyle = {
     border: 'none',
     padding: '1rem 1.5rem',
@@ -24,9 +24,11 @@ export const Button = ({ children, onClick, variant = 'primary', fullWidth = fal
   };
 
   return (
-    <button 
-      onClick={onClick} 
-      style={{ ...baseStyle, ...variants[variant] }}
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      style={{ ...baseStyle, ...variants[variant], ...(disabled ? { opacity: 0.6, cursor: 'not-allowed' } : {}) }}
     >
       {children}
     </button>

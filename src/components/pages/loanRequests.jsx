@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Sidebar from "../global/Admin_Components/sidebar_admin";
+import api, { errorMessage } from '../../api/client';
 
 /* STYLES - In a real project, move this to styles.css */
 const styles = `
@@ -335,6 +336,16 @@ body {
   color: #065f46;
 }
 
+.status-active {
+  background: #DBEAFE;
+  color: #1E40AF;
+}
+
+.status-completed {
+  background: #F3F4F6;
+  color: #374151;
+}
+
 .status-rejected {
   background-color: #fee2e2;
   color: #991b1b;
@@ -440,17 +451,54 @@ body {
     display: none;
   }
 }
-`;
-
-// Inject styles
-if (typeof document !== 'undefined') {
-  const styleSheet = document.createElement("style");
-  styleSheet.innerText = styles;
-  document.head.appendChild(styleSheet);
+.reject-inline {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
 
+.reject-inline input {
+  border: 1px solid #E5E7EB;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+  min-width: 180px;
+}
 
-// Sidebar Component
+.page-message {
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.page-message.error { background: #FEF2F2; color: #B91C1C; }
+.page-message.success { background: #F0FDF4; color: #15803D; }
+
+.loan-table button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.loan-note {
+  font-size: 12px;
+  color: #6B7280;
+  margin-top: 4px;
+}
+`;
+
+const formatINR = (n) =>
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n || 0);
+
+const timeAgo = (date) => {
+  if (!date) return '';
+  const hours = Math.floor((Date.now() - new Date(date)) / 3600000);
+  if (hours < 1) return 'just now';
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days} day${days === 1 ? '' : 's'} ago`;
+  return new Date(date).toLocaleDateString('en-IN');
+};
 
 // Stats Card Component
 const StatsCard = ({ title, value, subtitle, icon, subtitleColor }) => {
@@ -471,33 +519,74 @@ const StatsCard = ({ title, value, subtitle, icon, subtitleColor }) => {
 };
 
 // Loan Request Row Component
-const LoanRequestRow = ({ request }) => {
+const LoanRequestRow = ({ loan, busy, onApprove, onReject }) => {
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState('');
+  const farmer = loan.farmerId || {};
+  const farm = farmer.farmDetails || {};
+  const canDecide = loan.status === 'Pending';
+  const canReject = loan.status === 'Pending' || loan.status === 'Approved';
+
   return (
     <tr>
       <td>
         <div className="farmer-info">
-          <div className="farmer-name">{request.farmer}</div>
-          <div className="farm-type">{request.farmType}</div>
+          <div className="farmer-name">{farmer.fullName || 'Unknown farmer'}</div>
+          <div className="farm-type">
+            {[farm.farmType && `${farm.farmType} farm`, farm.location?.state].filter(Boolean).join(' · ')}
+            {farmer.kycStatus && farmer.kycStatus !== 'Verified' && ` · KYC ${farmer.kycStatus}`}
+          </div>
         </div>
       </td>
-      <td className="amount">{request.amount}</td>
-      <td>{request.purpose}</td>
-      <td>
-        <span className={`status-badge status-${request.status.toLowerCase().replace(' ', '-')}`}>
-          {request.status}
-        </span>
+      <td className="amount">
+        {formatINR(loan.amount)}
+        <div className="loan-note">{loan.durationMonths} months · {loan.interestRate}%</div>
       </td>
-      <td className="submitted-time">{request.submitted}</td>
+      <td>
+        {loan.purpose}
+        <div className="loan-note">{loan.loanId}</div>
+      </td>
+      <td>
+        <span className={`status-badge status-${loan.status.toLowerCase()}`}>{loan.status}</span>
+        {loan.lenderId?.fullName && <div className="loan-note">Funded by {loan.lenderId.fullName}</div>}
+        {loan.status === 'Approved' && <div className="loan-note">Waiting for a lender</div>}
+        {loan.rejectionReason && <div className="loan-note">{loan.rejectionReason}</div>}
+      </td>
+      <td className="submitted-time">{timeAgo(loan.createdAt)}</td>
       <td>
         <div className="action-buttons">
-          {request.status === 'Approved' || request.status === 'Rejected' ? (
-            <button className="view-details-btn">
-              👁️ View Details
-            </button>
+          {rejecting ? (
+            <div className="reject-inline">
+              <input
+                placeholder="Reason (farmer sees this)"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                aria-label="Rejection reason"
+              />
+              <button
+                className="reject-btn"
+                disabled={busy || !reason.trim()}
+                onClick={() => onReject(loan._id, reason.trim())}
+              >
+                Reject
+              </button>
+              <button className="view-details-btn" onClick={() => setRejecting(false)} disabled={busy}>
+                Cancel
+              </button>
+            </div>
           ) : (
             <>
-              <button className="approve-btn">✓ Approve</button>
-              <button className="reject-btn">✕ Reject</button>
+              {canDecide && (
+                <button className="approve-btn" disabled={busy} onClick={() => onApprove(loan._id)}>
+                  ✓ Approve
+                </button>
+              )}
+              {canReject && (
+                <button className="reject-btn" disabled={busy} onClick={() => setRejecting(true)}>
+                  ✕ Reject
+                </button>
+              )}
+              {!canReject && <span className="loan-note">No action needed</span>}
             </>
           )}
         </div>
@@ -506,119 +595,128 @@ const LoanRequestRow = ({ request }) => {
   );
 };
 
+const STATUS_OPTIONS = ['all', 'Pending', 'Approved', 'Active', 'Completed', 'Rejected'];
+
 // Main App Component
 const LoanRequests = () => {
-  const [activeTab, setActiveTab] = useState('loans');
+  const [status, setStatus] = useState('Pending');
+  const [search, setSearch] = useState('');
+  const [loans, setLoans] = useState([]);
+  const [counts, setCounts] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+  const [message, setMessage] = useState({ type: '', text: '' });
 
-  const loanRequests = [
-    {
-      farmer: 'Carlos Rodriguez',
-      farmType: 'Wheat Farm',
-      amount: '$2,500',
-      purpose: 'Seeds & Equipment',
-      status: 'Pending',
-      submitted: '2 hours ago'
-    },
-    {
-      farmer: 'Priya Patel',
-      farmType: 'Rice Farm',
-      amount: '$1,800',
-      purpose: 'Irrigation System',
-      status: 'Under review',
-      submitted: '5 hours ago'
-    },
-    {
-      farmer: 'Maria Santos',
-      farmType: 'Coffee Farm - Brazil',
-      amount: '$3,200',
-      purpose: 'Harvest Equipment',
-      status: 'Pending',
-      submitted: '1 day ago'
-    },
-    {
-      farmer: 'James Ochieng',
-      farmType: 'Maize Farm - Kenya',
-      amount: '$1,500',
-      purpose: 'Fertilizers & Seeds',
-      status: 'Approved',
-      submitted: '2 days ago'
-    },
-    {
-      farmer: 'Ahmed Hassan',
-      farmType: 'Cotton Farm',
-      amount: '$4,000',
-      purpose: 'Land Expansion',
-      status: 'Rejected',
-      submitted: '3 days ago'
-    },
-    {
-      farmer: 'Sarah Johnson',
-      farmType: 'Vegetable Farm',
-      amount: '$2,200',
-      purpose: 'Greenhouse Construction',
-      status: 'Approved',
-      submitted: '4 days ago'
+  const load = useCallback(async (filter) => {
+    setLoading(true);
+    try {
+      const { data } = await api.get('/loans', { params: { status: filter } });
+      setLoans(data.loans);
+      setCounts(data.counts);
+    } catch (err) {
+      setMessage({ type: 'error', text: errorMessage(err, 'Could not load loan requests.') });
+    } finally {
+      setLoading(false);
     }
-  ];
+  }, []);
+
+  useEffect(() => {
+    load(status);
+  }, [status, load]);
+
+  const act = async (loanId, action, reason) => {
+    setBusyId(loanId);
+    setMessage({ type: '', text: '' });
+    try {
+      const { data } = await api.patch(`/loans/${loanId}/${action}`, reason ? { reason } : {});
+      setMessage({ type: 'success', text: data.message });
+      await load(status);
+    } catch (err) {
+      setMessage({ type: 'error', text: errorMessage(err, 'Could not update this loan.') });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const count = (s) => counts[s]?.count || 0;
+  const totalRequests = Object.values(counts).reduce((a, c) => a + c.count, 0);
+  const totalFunded = ['Active', 'Completed'].reduce((a, s) => a + (counts[s]?.amount || 0), 0);
+
+  const term = search.trim().toLowerCase();
+  const visible = term
+    ? loans.filter((l) =>
+        [l.farmerId?.fullName, l.farmerId?.farmDetails?.farmType, l.purpose, l.loanId]
+          .filter(Boolean)
+          .some((v) => v.toLowerCase().includes(term))
+      )
+    : loans;
 
   return (
     <div className="app">
+      <style>{styles}</style>
       <div className="main-container">
-        <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
+        <Sidebar />
         <main className="content">
           <h1 className="page-title">Loan Requests</h1>
-          
+
           <div className="stats-grid">
             <StatsCard
               title="Total Requests"
-              value="156"
-              subtitle="↑ 12 new this week"
+              value={totalRequests}
+              subtitle={`${count('Rejected')} rejected`}
               icon="💵"
-              subtitleColor="#10B981"
+              subtitleColor="#6B7280"
             />
             <StatsCard
               title="Pending Review"
-              value="23"
-              subtitle="Requires attention"
+              value={count('Pending')}
+              subtitle={count('Pending') ? 'Requires attention' : 'All caught up'}
               icon="🕐"
               subtitleColor="#F59E0B"
             />
             <StatsCard
-              title="Approved"
-              value="98"
-              subtitle="↑ 8.5% from last month"
+              title="Approved, awaiting funding"
+              value={count('Approved')}
+              subtitle={`${count('Active')} active · ${count('Completed')} completed`}
               icon="✓"
               subtitleColor="#10B981"
             />
             <StatsCard
-              title="Total Amount"
-              value="$847,250"
-              subtitle="↑ 15.2% from last month"
+              title="Total Funded"
+              value={formatINR(totalFunded)}
+              subtitle="active and completed loans"
               icon="📈"
               subtitleColor="#10B981"
             />
           </div>
 
+          {message.text && (
+            <div className={`page-message ${message.type}`} role={message.type === 'error' ? 'alert' : 'status'}>
+              {message.text}
+            </div>
+          )}
+
           <div className="table-container">
             <div className="table-header">
-              <h2>All Loan Requests</h2>
-              <a href="#" className="view-all">View All</a>
+              <h2>{status === 'all' ? 'All Loan Requests' : `${status} Loans`}</h2>
             </div>
 
             <div className="table-controls">
               <input
                 type="text"
-                placeholder="Search by farmer or farm type..."
+                placeholder="Search by farmer, purpose or loan ID..."
                 className="search-input"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
               />
               <div className="filter-dropdown">
                 <span>🔽</span>
-                <select>
-                  <option>All Status</option>
-                  <option>Pending</option>
-                  <option>Under Review</option>
-                  <option>Approved</option>
-                  <option>Rejected</option>
+                <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
+                  {STATUS_OPTIONS.map((s) => (
+                    <option key={s} value={s}>
+                      {s === 'all' ? 'All Status' : s}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -635,20 +733,28 @@ const LoanRequests = () => {
                 </tr>
               </thead>
               <tbody>
-                {loanRequests.map((request, index) => (
-                  <LoanRequestRow key={index} request={request} />
-                ))}
+                {loading ? (
+                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: 32 }}>Loading…</td></tr>
+                ) : visible.length === 0 ? (
+                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: 32 }}>No loans here.</td></tr>
+                ) : (
+                  visible.map((loan) => (
+                    <LoanRequestRow
+                      key={loan._id}
+                      loan={loan}
+                      busy={busyId === loan._id}
+                      onApprove={(id) => act(id, 'approve')}
+                      onReject={(id, reason) => act(id, 'reject', reason)}
+                    />
+                  ))
+                )}
               </tbody>
             </table>
 
             <div className="pagination">
-              <span className="pagination-info">Showing 6 of 6 requests</span>
-              <div className="pagination-controls">
-                <button className="pagination-btn" disabled>Previous</button>
-                <button className="pagination-btn active">1</button>
-                <button className="pagination-btn">2</button>
-                <button className="pagination-btn">Next</button>
-              </div>
+              <span className="pagination-info">
+                Showing {visible.length} of {loans.length} {status === 'all' ? '' : status.toLowerCase()} loans
+              </span>
             </div>
           </div>
         </main>

@@ -376,3 +376,22 @@
       font-size: 20px;
     }
   }
+.apply-loan-hint {
+  color: #6b7280;
+  font-size: 0.95rem;
+  background: #f3f4f6;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+}
+
+.kyc-icon.pending,
+.status.pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.kyc-icon.rejected,
+.status.rejected {
+  background: #fee2e2;
+  color: #b91c1c;
+}

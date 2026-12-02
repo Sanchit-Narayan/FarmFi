@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Sidebar from '../global/Admin_Components/sidebar_admin';
+import api, { errorMessage } from '../../api/client';
 
 // CSS Styles
 const styles = `
@@ -443,66 +444,245 @@ body {
   background: #fef2f2;
   color: #ef4444;
 }
+
+.status-badge.pending {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.status-badge.not-submitted {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.review-docs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.review-doc {
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #f0f9ff;
+  color: #075985;
+  text-decoration: none;
+}
+
+.review-doc:hover {
+  text-decoration: underline;
+}
+
+.reject-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 260px;
+}
+
+.reject-box textarea {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.reject-box .row {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.page-message {
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.page-message.error { background: #fef2f2; color: #b91c1c; }
+.page-message.success { background: #f0fdf4; color: #15803d; }
+
+.empty-reviews {
+  text-align: center;
+  color: #6b7280;
+  padding: 40px;
+  background: white;
+  border-radius: 12px;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 `;
 
 // Stats Card Component
-const StatCard = ({ label, value, change, period, icon, iconColor, note }) => (
+const StatCard = ({ label, value, icon, iconColor, note }) => (
   <div className="stat-card">
     <div className="stat-header">
       <span className="stat-label">{label}</span>
       <div className={`stat-icon ${iconColor}`}>{icon}</div>
     </div>
     <div className="stat-value">{value}</div>
-    {change && (
-      <div className="stat-footer">
-        <span className="stat-change">{change}</span>
-        <span className="stat-period">{period}</span>
-      </div>
-    )}
     {note && <div className="stat-note">{note}</div>}
   </div>
 );
 
+const initials = (name = '') =>
+  name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+
+const timeAgo = (date) => {
+  if (!date) return 'not yet';
+  const days = Math.floor((Date.now() - new Date(date)) / 86400000);
+  if (days < 1) return 'today';
+  if (days === 1) return '1 day ago';
+  if (days < 30) return `${days} days ago`;
+  return new Date(date).toLocaleDateString('en-IN');
+};
+
 // Review Card Component
-const ReviewCard = ({ avatar, name, farm, country, submitted, documents, status }) => (
-  <div className="review-card">
-    <div className="review-avatar">{avatar}</div>
-    <div className="review-content">
-      <div className="review-name">{name}</div>
-      <div className="review-farm">{farm}</div>
-      <div className="review-meta">
-        <span className="review-meta-item">📍 {country}</span>
-        <span className="review-meta-item">📅 Submitted {submitted}</span>
-        <span className="review-meta-item">📄 {documents} documents</span>
+const ReviewCard = ({ review, busy, onVerify, onReject }) => {
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState('');
+  const farm = review.farmDetails || {};
+  const place = [farm.location?.city, farm.location?.state].filter(Boolean).join(', ');
+  const statusClass = review.kycStatus.toLowerCase().replace(' ', '-');
+
+  return (
+    <div className="review-card">
+      <div className="review-avatar">{initials(review.fullName)}</div>
+      <div className="review-content">
+        <div className="review-name">{review.fullName}</div>
+        <div className="review-farm">
+          {[farm.farmName, farm.farmType && `${farm.farmType} farm`, farm.farmSize && `${farm.farmSize} acres`]
+            .filter(Boolean)
+            .join(' · ') || 'Farm details not filled in'}
+        </div>
+        <div className="review-meta">
+          {place && <span className="review-meta-item">📍 {place}</span>}
+          <span className="review-meta-item">📅 Submitted {timeAgo(review.submittedAt)}</span>
+          <span className="review-meta-item">📞 {review.phone}</span>
+        </div>
+        <div className="review-docs">
+          {review.documents.map((doc) => (
+            <a key={doc._id} className="review-doc" href={doc.fileUrl} target="_blank" rel="noreferrer">
+              📄 {doc.documentType}
+            </a>
+          ))}
+          {review.missingDocuments.map((type) => (
+            <span key={type} className="review-doc" style={{ background: '#f3f4f6', color: '#6b7280' }}>
+              Missing: {type}
+            </span>
+          ))}
+        </div>
+        {review.kycStatus === 'Rejected' && review.rejectionReason && (
+          <div className="review-meta" style={{ marginTop: 8 }}>Reason: {review.rejectionReason}</div>
+        )}
+      </div>
+      <div className="review-actions">
+        {review.kycStatus !== 'Pending' ? (
+          <span className={`status-badge ${statusClass}`}>{review.kycStatus}</span>
+        ) : rejecting ? (
+          <div className="reject-box">
+            <textarea
+              rows={2}
+              placeholder="Why is this rejected? The farmer will see this."
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              aria-label="Rejection reason"
+            />
+            <div className="row">
+              <button className="btn" onClick={() => setRejecting(false)} disabled={busy}>
+                Cancel
+              </button>
+              <button
+                className="btn btn-reject"
+                disabled={busy || !reason.trim()}
+                onClick={() => onReject(review.farmerId, reason.trim())}
+              >
+                Confirm reject
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <button className="btn btn-reject" onClick={() => setRejecting(true)} disabled={busy}>
+              ✕ Reject
+            </button>
+            <button className="btn btn-approve" onClick={() => onVerify(review.farmerId)} disabled={busy}>
+              ✓ Approve
+            </button>
+          </>
+        )}
       </div>
     </div>
-    <div className="review-actions">
-      {status === 'pending' ? (
-        <>
-          <button className="btn btn-reject">✕ Reject</button>
-          <button className="btn btn-approve">✓ Approve</button>
-        </>
-      ) : (
-        <span className={`status-badge ${status}`}>
-          {status === 'approved' ? 'Approved' : 'Rejected'}
-        </span>
-      )}
-    </div>
-  </div>
-);
+  );
+};
+
+const FILTERS = [
+  { label: 'Pending', value: 'Pending' },
+  { label: 'Verified', value: 'Verified' },
+  { label: 'Rejected', value: 'Rejected' },
+  { label: 'Not submitted', value: 'Not Submitted' },
+  { label: 'All', value: 'all' },
+];
 
 // Main App Component
 const Review = () => {
-  const [activeFilter, setActiveFilter] = useState('All');
+  const [activeFilter, setActiveFilter] = useState('Pending');
+  const [search, setSearch] = useState('');
+  const [reviews, setReviews] = useState([]);
+  const [counts, setCounts] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+  const [message, setMessage] = useState({ type: '', text: '' });
 
-  const reviews = [
-    { avatar: 'MS', name: 'Maria Santos', farm: 'Coffee Farm', country: 'Brazil', submitted: '2 days ago', documents: 5, status: 'pending' },
-    { avatar: 'JO', name: 'James Ochieng', farm: 'Maize Farm', country: 'Kenya', submitted: '1 day ago', documents: 4, status: 'pending' },
-    { avatar: 'PP', name: 'Priya Patel', farm: 'Rice Farm', country: 'India', submitted: '5 hours ago', documents: 6, status: 'pending' },
-    { avatar: 'CR', name: 'Carlos Rodriguez', farm: 'Wheat Farm', country: 'Mexico', submitted: '1 week ago', documents: 5, status: 'approved' },
-    { avatar: 'SJ', name: 'Sarah Johnson', farm: 'Vegetable Farm', country: 'USA', submitted: '3 days ago', documents: 7, status: 'approved' },
-    { avatar: 'AH', name: 'Ahmed Hassan', farm: 'Cotton Farm', country: 'Egypt', submitted: '2 weeks ago', documents: 3, status: 'rejected' }
-  ];
+  const load = useCallback(async (status) => {
+    setLoading(true);
+    try {
+      const { data } = await api.get('/kyc/reviews', { params: { status } });
+      setReviews(data.reviews);
+      setCounts(data.counts);
+    } catch (err) {
+      setMessage({ type: 'error', text: errorMessage(err, 'Could not load KYC submissions.') });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load(activeFilter);
+  }, [activeFilter, load]);
+
+  const act = async (farmerId, action, reason) => {
+    setBusyId(farmerId);
+    setMessage({ type: '', text: '' });
+    try {
+      const { data } = await api.patch(`/kyc/${farmerId}/${action}`, reason ? { reason } : {});
+      setMessage({ type: 'success', text: data.message });
+      await load(activeFilter);
+    } catch (err) {
+      setMessage({ type: 'error', text: errorMessage(err, 'Could not update this KYC.') });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const term = search.trim().toLowerCase();
+  const visible = term
+    ? reviews.filter((r) =>
+        [r.fullName, r.username, r.farmDetails?.farmName, r.farmDetails?.farmType]
+          .filter(Boolean)
+          .some((v) => v.toLowerCase().includes(term))
+      )
+    : reviews;
+
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
   return (
     <>
@@ -516,37 +696,23 @@ const Review = () => {
           </div>
 
           <div className="stats-grid">
-            <StatCard
-              label="Total Submissions"
-              value="156"
-              change="↑ 8.5%"
-              period="from last month"
-              icon="📄"
-              iconColor="green"
-            />
+            <StatCard label="Farmers" value={total} note="all registered farmers" icon="📄" iconColor="green" />
             <StatCard
               label="Pending Review"
-              value="23"
-              note="requires attention"
+              value={counts.Pending || 0}
+              note={counts.Pending ? 'requires attention' : 'all caught up'}
               icon="🕐"
               iconColor="orange"
             />
-            <StatCard
-              label="Approved"
-              value="118"
-              change="↑ 12.3%"
-              period="this month"
-              icon="✓"
-              iconColor="blue"
-            />
-            <StatCard
-              label="Rejected"
-              value="15"
-              note="this month"
-              icon="✕"
-              iconColor="red"
-            />
+            <StatCard label="Verified" value={counts.Verified || 0} icon="✓" iconColor="blue" />
+            <StatCard label="Rejected" value={counts.Rejected || 0} icon="✕" iconColor="red" />
           </div>
+
+          {message.text && (
+            <div className={`page-message ${message.type}`} role={message.type === 'error' ? 'alert' : 'status'}>
+              {message.text}
+            </div>
+          )}
 
           <div className="filters-section">
             <div className="filters-row">
@@ -554,26 +720,39 @@ const Review = () => {
                 type="text"
                 className="search-input"
                 placeholder="Search by name or farm..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
               />
-              {['All', 'Pending', 'Approved', 'Rejected'].map((filter) => (
+              {FILTERS.map((filter) => (
                 <button
-                  key={filter}
-                  className={`filter-btn ${activeFilter === filter ? 'active' : ''}`}
-                  onClick={() => setActiveFilter(filter)}
+                  key={filter.value}
+                  className={`filter-btn ${activeFilter === filter.value ? 'active' : ''}`}
+                  onClick={() => setActiveFilter(filter.value)}
                 >
-                  {filter}
+                  {filter.label}
                 </button>
               ))}
-              <button className="more-filters-btn">
-                ⚙️ More Filters
-              </button>
             </div>
           </div>
 
           <div className="reviews-list">
-            {reviews.map((review, index) => (
-              <ReviewCard key={index} {...review} />
-            ))}
+            {loading ? (
+              <div className="empty-reviews">Loading…</div>
+            ) : visible.length === 0 ? (
+              <div className="empty-reviews">
+                {activeFilter === 'Pending' && !term ? 'No KYC submissions waiting for review.' : 'Nothing matches.'}
+              </div>
+            ) : (
+              visible.map((review) => (
+                <ReviewCard
+                  key={review.farmerId}
+                  review={review}
+                  busy={busyId === review.farmerId}
+                  onVerify={(id) => act(id, 'verify')}
+                  onReject={(id, reason) => act(id, 'reject', reason)}
+                />
+              ))
+            )}
           </div>
         </main>
       </div>
