@@ -1,9 +1,22 @@
 // routes/lenderRoutes.js
 
 import express from "express";
+import { requireRole } from "../middleware/auth.js";
 import Lender from "../models/Lender.js";
 
 const router = express.Router();
+
+/*
+| Fields a lender may set on their own profile. Verification status and
+| lending totals are managed by the server and admins.
+*/
+const pickLenderFields = (body = {}) => {
+    const out = {};
+    for (const key of ["fullName", "phone", "profilePicture"]) {
+        if (typeof body[key] === "string") out[key] = body[key].trim();
+    }
+    return out;
+};
 
 /*
 |--------------------------------------------------------------------------
@@ -43,7 +56,7 @@ const requireAdmin = (req, res, next) => {
 |--------------------------------------------------------------------------
 | POST /api/lenders
 */
-router.post("/", requireAuth, async (req, res) => {
+router.post("/", requireRole("Lender"), async (req, res) => {
     try {
 
         const existingLender = await Lender.findOne({
@@ -58,8 +71,10 @@ router.post("/", requireAuth, async (req, res) => {
         }
 
         const lender = await Lender.create({
+            ...pickLenderFields(req.body),
             userId: req.session.user.id,
-            ...req.body
+            email: req.body.email,
+            verificationStatus: "Pending"
         });
 
         res.status(201).json({
@@ -199,14 +214,14 @@ router.get("/:id", requireAuth, async (req, res) => {
 |--------------------------------------------------------------------------
 | PUT /api/lenders/me
 */
-router.put("/me", requireAuth, async (req, res) => {
+router.put("/me", requireRole("Lender"), async (req, res) => {
     try {
 
         const lender = await Lender.findOneAndUpdate(
             {
                 userId: req.session.user.id
             },
-            req.body,
+            { $set: pickLenderFields(req.body) },
             {
                 new: true,
                 runValidators: true

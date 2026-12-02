@@ -1,471 +1,159 @@
-// // routes/farmerRoutes.js
-
-// import express from "express";
-// import Farmer from "../models/Farmer.js";
-
-// const router = express.Router();
-
-// /*
-// |--------------------------------------------------------------------------
-// | AUTH MIDDLEWARE
-// |--------------------------------------------------------------------------
-// */
-// const requireAuth = (req, res, next) => {
-//   if (!req.session.user) {
-//     return res.status(401).json({
-//       success: false,
-//       message: "Please login first"
-//     });
-//   }
-
-//   next();
-// };
-
-// /*
-// |--------------------------------------------------------------------------
-// | ADMIN ONLY MIDDLEWARE
-// |--------------------------------------------------------------------------
-// */
-// const requireAdmin = (req, res, next) => {
-//   if (req.session.user.role !== "Admin") {
-//     return res.status(403).json({
-//       success: false,
-//       message: "Admin access required"
-//     });
-//   }
-
-//   next();
-// };
-
-// /*
-// |--------------------------------------------------------------------------
-// | CREATE FARMER PROFILE
-// |--------------------------------------------------------------------------
-// | POST /api/farmers
-// */
-// router.post("/", requireAuth, async (req, res) => {
-//   try {
-//     const existingFarmer = await Farmer.findOne({
-//       userId: req.session.user.id
-//     });
-
-//     if (existingFarmer) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Farmer profile already exists"
-//       });
-//     }
-
-//     const farmer = await Farmer.create({
-//       userId: req.session.user.id,
-//       ...req.body
-//     });
-
-//     res.status(201).json({
-//       success: true,
-//       message: "Farmer profile created successfully",
-//       farmer
-//     });
-
-//   } catch (error) {
-//     console.error(error);
-
-//     res.status(500).json({
-//       success: false,
-//       message: "Failed to create farmer profile"
-//     });
-//   }
-// });
-
-// /*
-// |--------------------------------------------------------------------------
-// | GET MY FARMER PROFILE
-// |--------------------------------------------------------------------------
-// | GET /api/farmers/me
-// */
-// router.get("/me", requireAuth, async (req, res) => {
-//   try {
-
-//     const farmer = await Farmer.findOne({
-//       userId: req.session.user.id
-//     }).populate(
-//       "verifiedBy",
-//       "username email"
-//     );
-
-//     if (!farmer) {
-//       return res.status(404).json({
-//         success: false,
-//         message: "Farmer profile not found"
-//       });
-//     }
-
-//     res.status(200).json({
-//       success: true,
-//       farmer
-//     });
-
-//   } catch (error) {
-//     console.error(error);
-
-//     res.status(500).json({
-//       success: false,
-//       message: "Failed to fetch farmer profile"
-//     });
-//   }
-// });
-
-// /*
-// |--------------------------------------------------------------------------
-// | GET ALL FARMERS
-// |--------------------------------------------------------------------------
-// | GET /api/farmers
-// |--------------------------------------------------------------------------
-// | Admin Only
-// */
-// router.get("/", requireAuth, requireAdmin, async (req, res) => {
-//   try {
-
-//     const farmers = await Farmer.find()
-//       .populate("userId", "username email role")
-//       .populate("verifiedBy", "username");
-
-//     res.status(200).json({
-//       success: true,
-//       count: farmers.length,
-//       farmers
-//     });
-
-//   } catch (error) {
-//     console.error(error);
-
-//     res.status(500).json({
-//       success: false,
-//       message: "Failed to fetch farmers"
-//     });
-//   }
-// });
-
-// /*
-// |--------------------------------------------------------------------------
-// | GET FARMER BY ID
-// |--------------------------------------------------------------------------
-// | GET /api/farmers/:id
-// */
-// router.get("/:id", requireAuth, async (req, res) => {
-//   try {
-
-//     const farmer = await Farmer.findById(req.params.id)
-//       .populate("userId", "username email role")
-//       .populate("verifiedBy", "username");
-
-//     if (!farmer) {
-//       return res.status(404).json({
-//         success: false,
-//         message: "Farmer not found"
-//       });
-//     }
-
-//     res.status(200).json({
-//       success: true,
-//       farmer
-//     });
-
-//   } catch (error) {
-//     console.error(error);
-
-//     res.status(500).json({
-//       success: false,
-//       message: "Failed to fetch farmer"
-//     });
-//   }
-// });
-
-// /*
-// |--------------------------------------------------------------------------
-// | UPDATE MY PROFILE
-// |--------------------------------------------------------------------------
-// | PUT /api/farmers/me
-// */
-// router.put("/me", requireAuth, async (req, res) => {
-//   try {
-
-//     const farmer = await Farmer.findOneAndUpdate(
-//       {
-//         userId: req.session.user.id
-//       },
-//       req.body,
-//       {
-//         new: true,
-//         runValidators: true
-//       }
-//     );
-
-//     if (!farmer) {
-//       return res.status(404).json({
-//         success: false,
-//         message: "Farmer profile not found"
-//       });
-//     }
-
-//     res.status(200).json({
-//       success: true,
-//       message: "Profile updated successfully",
-//       farmer
-//     });
-
-//   } catch (error) {
-//     console.error(error);
-
-//     res.status(500).json({
-//       success: false,
-//       message: "Failed to update profile"
-//     });
-//   }
-// });
-
-// /*
-// |--------------------------------------------------------------------------
-// | DELETE FARMER
-// |--------------------------------------------------------------------------
-// | DELETE /api/farmers/:id
-// |--------------------------------------------------------------------------
-// | Admin Only
-// */
-// router.delete(
-//   "/:id",
-//   requireAuth,
-//   requireAdmin,
-//   async (req, res) => {
-//     try {
-
-//       const farmer = await Farmer.findByIdAndDelete(
-//         req.params.id
-//       );
-
-//       if (!farmer) {
-//         return res.status(404).json({
-//           success: false,
-//           message: "Farmer not found"
-//         });
-//       }
-
-//       res.status(200).json({
-//         success: true,
-//         message: "Farmer deleted successfully"
-//       });
-
-//     } catch (error) {
-//       console.error(error);
-
-//       res.status(500).json({
-//         success: false,
-//         message: "Failed to delete farmer"
-//       });
-//     }
-//   }
-// );
-
-// export default router;
-
 // routes/farmerRoutes.js
 import express from "express";
 import Farmer from "../models/Farmer.js";
+import { requireAdmin, requireAuth, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
 
 /*
 |--------------------------------------------------------------------------
-| POST /api/farmers — Create a new farmer
+| EDITABLE FIELDS
 |--------------------------------------------------------------------------
+| A farmer can only change these. KYC status, verification, borrowing
+| totals and the linked user are managed by the server and admins.
+| Accepts either the nested shape (farmDetails.location.city) or flat
+| fields (city, farmName, farmSizeAcres) for convenience.
 */
-router.post("/", async (req, res) => {
-  try {
-    const {
-      userId,
-      fullName,
-      email,
-      phone,
-      farmName,
-      farmType,
-      farmSizeAcres,
-      address,
-      city,
-      state,
-      pincode,
-      country,
-      kycStatus,
-      kycVerifiedAt,
-      verifiedBy,
-      totalBorrowed,
-      activeLoanCount,
-      creditScore,
-      profilePicture,
-    } = req.body;
+const buildProfileUpdate = (body = {}) => {
+  const farm = body.farmDetails || {};
+  const loc = farm.location || {};
+  const pick = (...values) => values.find((v) => v !== undefined);
 
-    if (!fullName || !fullName.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Full name is required.",
-      });
+  const candidate = {
+    fullName: body.fullName,
+    phone: body.phone,
+    profilePicture: body.profilePicture,
+    "farmDetails.farmName": pick(farm.farmName, body.farmName),
+    "farmDetails.farmType": pick(farm.farmType, body.farmType),
+    "farmDetails.farmSize": pick(farm.farmSize, body.farmSize, body.farmSizeAcres),
+    "farmDetails.location.address": pick(loc.address, body.address),
+    "farmDetails.location.city": pick(loc.city, body.city),
+    "farmDetails.location.state": pick(loc.state, body.state),
+    "farmDetails.location.country": pick(loc.country, body.country),
+    "farmDetails.location.pincode": pick(loc.pincode, body.pincode)
+  };
+
+  const update = {};
+  for (const [key, value] of Object.entries(candidate)) {
+    if (value === undefined) continue;
+    if (key === "farmDetails.farmSize") {
+      const size = Number(value);
+      if (value !== "" && !Number.isNaN(size)) update[key] = size;
+      continue;
+    }
+    update[key] = typeof value === "string" ? value.trim() : value;
+  }
+  return update;
+};
+
+const notFound = (res) =>
+  res.status(404).json({ success: false, message: "Farmer profile not found" });
+
+/*
+|--------------------------------------------------------------------------
+| GET MY PROFILE
+|--------------------------------------------------------------------------
+| GET /api/farmers/me
+*/
+router.get("/me", requireRole("Farmer"), async (req, res) => {
+  try {
+    const farmer = await Farmer.findOne({ userId: req.session.user.id });
+    if (!farmer) return notFound(res);
+    res.status(200).json({ success: true, data: farmer });
+  } catch (err) {
+    console.error("GET /api/farmers/me:", err);
+    res.status(500).json({ success: false, message: "Failed to fetch profile" });
+  }
+});
+
+/*
+|--------------------------------------------------------------------------
+| UPDATE MY PROFILE
+|--------------------------------------------------------------------------
+| PUT /api/farmers/me
+*/
+router.put("/me", requireRole("Farmer"), async (req, res) => {
+  try {
+    const update = buildProfileUpdate(req.body);
+
+    if (update.fullName === "") {
+      return res.status(400).json({ success: false, message: "Full name is required." });
     }
 
-    const farmer = new Farmer({
-      userId:           userId || undefined,
-      fullName:         fullName.trim(),
-      email,
-      phone,
-      farmName,
-      farmType,
-      farmSizeAcres:    farmSizeAcres    ? Number(farmSizeAcres)    : undefined,
-      address,
-      city,
-      state,
-      pincode,
-      country,
-      kycStatus:        kycStatus        || undefined,
-      kycVerifiedAt:    kycVerifiedAt    || undefined,
-      verifiedBy:       verifiedBy       || undefined,
-      totalBorrowed:    Number(totalBorrowed)    || 0,
-      activeLoanCount:  Number(activeLoanCount)  || 0,
-      creditScore:      Number(creditScore)      || 0,
-      profilePicture,
-    });
-
-    const saved = await farmer.save();
-
-    return res.status(201).json({
-      success: true,
-      message: "Farmer created successfully.",
-      data: saved,
-    });
-  } catch (err) {
-    console.error("❌ POST /api/farmers:", err.message);
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-      error: err.message,
-    });
-  }
-});
-
-/*
-|--------------------------------------------------------------------------
-| GET /api/farmers — Get all farmers
-|--------------------------------------------------------------------------
-*/
-router.get("/", async (req, res) => {
-  try {
-    const farmers = await Farmer.find().sort({ createdAt: -1 });
-
-    return res.status(200).json({
-      success: true,
-      message: "Farmers fetched successfully.",
-      data: farmers,
-    });
-  } catch (err) {
-    console.error("❌ GET /api/farmers:", err.message);
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-      error: err.message,
-    });
-  }
-});
-
-/*
-|--------------------------------------------------------------------------
-| GET /api/farmers/:id — Get single farmer by ID
-|--------------------------------------------------------------------------
-*/
-router.get("/:id", async (req, res) => {
-  try {
-    const farmer = await Farmer.findById(req.params.id);
-
-    if (!farmer) {
-      return res.status(404).json({
-        success: false,
-        message: "Farmer not found.",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: "Farmer fetched successfully.",
-      data: farmer,
-    });
-  } catch (err) {
-    console.error("❌ GET /api/farmers/:id:", err.message);
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-      error: err.message,
-    });
-  }
-});
-
-/*
-|--------------------------------------------------------------------------
-| PUT /api/farmers/:id — Update farmer by ID
-|--------------------------------------------------------------------------
-*/
-router.put("/:id", async (req, res) => {
-  try {
-    const updated = await Farmer.findByIdAndUpdate(
-      req.params.id,
-      { ...req.body },
+    const farmer = await Farmer.findOneAndUpdate(
+      { userId: req.session.user.id },
+      { $set: update },
       { new: true, runValidators: true }
     );
+    if (!farmer) return notFound(res);
 
-    if (!updated) {
-      return res.status(404).json({
-        success: false,
-        message: "Farmer not found.",
-      });
-    }
-
-    return res.status(200).json({
+    res.status(200).json({
       success: true,
-      message: "Farmer updated successfully.",
-      data: updated,
+      message: "Profile updated successfully.",
+      data: farmer
     });
   } catch (err) {
-    console.error("❌ PUT /api/farmers/:id:", err.message);
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-      error: err.message,
-    });
+    console.error("PUT /api/farmers/me:", err);
+    res.status(500).json({ success: false, message: "Failed to update profile" });
   }
 });
 
 /*
 |--------------------------------------------------------------------------
-| DELETE /api/farmers/:id — Delete farmer by ID
+| GET ALL FARMERS (Admin)
 |--------------------------------------------------------------------------
+| GET /api/farmers
 */
-router.delete("/:id", async (req, res) => {
+router.get("/", requireAdmin, async (req, res) => {
   try {
-    const deleted = await Farmer.findByIdAndDelete(req.params.id);
+    const farmers = await Farmer.find()
+      .populate("userId", "username email role")
+      .sort({ createdAt: -1 });
+    res.status(200).json({ success: true, count: farmers.length, data: farmers });
+  } catch (err) {
+    console.error("GET /api/farmers:", err);
+    res.status(500).json({ success: false, message: "Failed to fetch farmers" });
+  }
+});
 
-    if (!deleted) {
-      return res.status(404).json({
-        success: false,
-        message: "Farmer not found.",
-      });
+/*
+|--------------------------------------------------------------------------
+| GET FARMER BY ID (Admin, Lender, or the farmer themself)
+|--------------------------------------------------------------------------
+| GET /api/farmers/:id
+*/
+router.get("/:id", requireAuth, async (req, res) => {
+  try {
+    const farmer = await Farmer.findById(req.params.id);
+    if (!farmer) return notFound(res);
+
+    const { role, id } = req.session.user;
+    const isOwner = String(farmer.userId) === String(id);
+    if (!isOwner && role !== "Admin" && role !== "Lender") {
+      return res.status(403).json({ success: false, message: "Not allowed" });
     }
 
-    return res.status(200).json({
-      success: true,
-      message: "Farmer deleted successfully.",
-    });
+    res.status(200).json({ success: true, data: farmer });
   } catch (err) {
-    console.error("❌ DELETE /api/farmers/:id:", err.message);
-    return res.status(500).json({
-      success: false,
-      message: "Internal Server Error",
-      error: err.message,
-    });
+    console.error("GET /api/farmers/:id:", err);
+    res.status(500).json({ success: false, message: "Failed to fetch farmer" });
+  }
+});
+
+/*
+|--------------------------------------------------------------------------
+| DELETE FARMER (Admin)
+|--------------------------------------------------------------------------
+| DELETE /api/farmers/:id
+*/
+router.delete("/:id", requireAdmin, async (req, res) => {
+  try {
+    const deleted = await Farmer.findByIdAndDelete(req.params.id);
+    if (!deleted) return notFound(res);
+    res.status(200).json({ success: true, message: "Farmer deleted successfully." });
+  } catch (err) {
+    console.error("DELETE /api/farmers/:id:", err);
+    res.status(500).json({ success: false, message: "Failed to delete farmer" });
   }
 });
 

@@ -1,9 +1,12 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
+import LogoutButton from "./LogoutButton";
+import { homePathFor, useAuth } from "../../auth/authContext";
 import "./header_homepage.css";
 
 function Header() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   return (
     <header className="header-1">
       <div className="container-1">
@@ -24,13 +27,24 @@ function Header() {
 
         {/* Actions (Auth buttons) */}
         <div className="nav-actions">
-  <button className="btn-secondary" onClick={() => navigate("/login")}>
-    Sign In
-  </button>
-  <button className="btn-primary" onClick={() => navigate("/signup")}>
-    Get Started
-  </button>
-</div>
+          {user ? (
+            <>
+              <button className="btn-primary" onClick={() => navigate(homePathFor(user.role))}>
+                My Dashboard
+              </button>
+              <LogoutButton className="btn-secondary" />
+            </>
+          ) : (
+            <>
+              <button className="btn-secondary" onClick={() => navigate("/login")}>
+                Sign In
+              </button>
+              <button className="btn-primary" onClick={() => navigate("/signup")}>
+                Get Started
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </header>
   );

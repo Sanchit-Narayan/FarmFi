@@ -1,56 +1,42 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import { useLocation, useNavigate } from 'react-router-dom';
 import InputField from '../global/inputField';
 import Header from '../global/header_homepage';
+import { errorMessage } from '../../api/client';
+import { homePathFor, useAuth } from '../../auth/authContext';
 import './loginPage.css';
 
 const LoginPage = () => {
   const navigate = useNavigate();
-  const [activeRole, setActiveRole] = useState('Lender');
-  const [username, setusername] = useState('');
+  const location = useLocation();
+  const { login } = useAuth();
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSignUpClick = () => {
     navigate('/signup');
   };
 
-  const handleSubmit = async () => {
-    console.log('Login attempt:', { activeRole, username, password });
+  const handleSubmit = async (e) => {
+    e?.preventDefault();
+    if (!username || !password) {
+      setError('Please enter your username and password.');
+      return;
+    }
 
+    setSubmitting(true);
+    setError('');
     try {
-      // --- FIX #1: Use relative URL to use the Vite proxy ---
-      const response = await axios.post(
-        '/api/auth/login', // Removed http://localhost:3001
-        {
-          username,
-          password,
-          role: activeRole,
-        },
-        // --- FIX #2: Add withCredentials to send/receive cookies ---
-        {
-          withCredentials: true,
-        }
-      );
-
-      const { user } = response.data;
-      alert(`Welcome back, ${user.username}!`);
-
-      if (activeRole === 'Farmer') {
-        navigate('/farmer-dashboard');
-      } else if (activeRole === 'Lender') {
-        navigate('/lender-dashboard');
-      } else if (activeRole === 'Admin') {
-        navigate('/admin-dashboard');
-      }
-
-    } catch (error) {
-      console.error('Error during login:', error);
-      if (error.response && error.response.data.message) {
-        alert(error.response.data.message);
-      } else {
-        alert('Something went wrong! Please try again later.');
-      }
+      // The account's role decides where the user goes next
+      const user = await login(username.trim(), password);
+      const from = location.state?.from;
+      navigate(from || homePathFor(user.role), { replace: true });
+    } catch (err) {
+      setError(errorMessage(err, 'Could not sign in. Please try again.'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -77,26 +63,13 @@ const LoginPage = () => {
             <p className="login-subtitle">Sign in to your account</p>
           </div>
 
-          {/* Role Selector */}
-          <div className="role-selector">
-            {['Farmer', 'Lender', 'Admin'].map((role) => (
-              <button
-                key={role}
-                onClick={() => setActiveRole(role)}
-                className={`role-button ${activeRole === role ? 'active' : ''}`}
-              >
-                {role}
-              </button>
-            ))}
-          </div>
-
           {/* Login Form */}
-          <div className="login-form">
+          <form className="login-form" onSubmit={handleSubmit}>
             <InputField
-              type="username"
+              type="text"
               placeholder="Username"
               value={username}
-              onChange={(e) => setusername(e.target.value)}
+              onChange={(e) => setUsername(e.target.value)}
               required
             />
 
@@ -108,18 +81,18 @@ const LoginPage = () => {
               required
             />
 
-            <button onClick={handleSubmit} className="login-button">
-              Sign In
+            {error && (
+              <p role="alert" style={{ color: '#dc2626', fontSize: '0.9rem', margin: 0 }}>
+                {error}
+              </p>
+            )}
+
+            <button type="submit" className="login-button" disabled={submitting}>
+              {submitting ? 'Signing in…' : 'Sign In'}
             </button>
-          </div>
+          </form>
 
           <div className="login-footer">
-            <p className="role-indicator">
-              Signing in as: <span className="current-role">{activeRole}</span>
-            </p>
-
-            <button className="forgot-password">Forgot your password?</button>
-
             <p className="signup-link">
               Don’t have an account?{' '}
               <button className="signup-button" onClick={handleSignUpClick}>

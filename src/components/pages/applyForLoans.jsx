@@ -177,7 +177,7 @@ const LoanApplicationForm = () => {
       };
 
       // --- THIS IS FIX #2 ---
-      const farmerResponse = await fetch(`/api/farmers/${farmerId}`, {
+      const farmerResponse = await fetch('/api/farmers/me', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -191,20 +191,11 @@ const LoanApplicationForm = () => {
       }
       
       // Step 2: Create Loan Application
-      const calculateDueDate = (months) => {
-        const date = new Date();
-        date.setMonth(date.getMonth() + parseInt(months));
-        return date;
-      };
-
+      // Interest rate and due date are set by the server
       const loanData = {
-        farmerId: farmerId,
         purpose: formData.loanPurpose,
         amount: parseFloat(formData.loanAmount),
-        remainingBalance: parseFloat(formData.loanAmount),
-        interestRate: parseFloat(formData.interestRate),
-        dueDate: calculateDueDate(formData.repaymentPeriod),
-        status: 'Pending'
+        durationMonths: parseInt(formData.repaymentPeriod, 10),
       };
 
       // --- THIS IS FIX #3 ---
@@ -217,10 +208,13 @@ const LoanApplicationForm = () => {
         credentials: 'include' // ADD THIS LINE
       });
 
-      if (!loanResponse.ok) throw new Error('Failed to create loan application');
+      if (!loanResponse.ok) {
+        const body = await loanResponse.json().catch(() => ({}));
+        throw new Error(body.message || 'Failed to create loan application');
+      }
       
       const loanResult = await loanResponse.json();
-      setApplicationId(loanResult.loanId || loanResult._id); 
+      setApplicationId(loanResult.loan?.loanId || loanResult.loan?._id); 
       setSubmitted(true);
 
     } catch (err) {

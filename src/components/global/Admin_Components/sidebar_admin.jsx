@@ -1,18 +1,17 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import LogoutButton from '../LogoutButton';
+import { useAuth } from '../../../auth/authContext';
 
 const Sidebar = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
 
   const menuItems = [
     { icon: '📊', label: 'Dashboard', path: '/admin-dashboard' },
     { icon: '👁️', label: 'KYC Reviews', path: '/kyc-reviews' },
     { icon: '📋', label: 'Loan Requests', path: '/loan-requests' },
-    { icon: '💰', label: 'Repayments', path: '/repayments' },
-    { icon: '👥', label: 'Farmers', path: '/farmers' },
-    { icon: '🏦', label: 'Lenders', path: '/lenders' },
-    // { icon: '⚙️', label: 'Settings', path: '/settings' }
   ];
 
   const handleNavigation = (path) => {
@@ -67,6 +66,24 @@ const Sidebar = () => {
           </div>
         ))}
       </nav>
+
+      <div style={{ position: 'absolute', bottom: '24px', left: 0, right: 0, padding: '0 20px' }}>
+        <div style={{ fontSize: '13px', color: '#6b7280', marginBottom: '8px' }}>
+          👤 {user?.username || 'Admin'}
+        </div>
+        <LogoutButton
+          style={{
+            width: '100%',
+            padding: '8px 12px',
+            border: '1px solid #e5e7eb',
+            borderRadius: '8px',
+            background: '#ffffff',
+            color: '#374151',
+            cursor: 'pointer',
+            fontSize: '14px',
+          }}
+        />
+      </div>
     </div>
   );
 };

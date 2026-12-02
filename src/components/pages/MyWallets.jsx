@@ -3,11 +3,15 @@ import WalletCard from '../global/Wallets_Components/WalletCard/WalletCard';
 import WalletActions from '../global/Wallets_Components/WalletActions/WalletActions';
 import TransactionHistory from '../global/Wallets_Components/TransactionHistory/TransactionHistory';
 import QuickActions from '../global/Wallets_Components/QuickActions/QuickActions';
-import Header_KYC from '/src/components/global/Header_KYC.jsx';
+import Header_KYC from '../global/Header_KYC';
+import Header_Lender from '../global/Header_Lender';
+import { useAuth } from '../../auth/authContext';
 import { Link } from 'react-router-dom';
 import './MyWallets.css';
 
 const MyWallets = () => {
+  const { user } = useAuth();
+  const PageHeader = user?.role === 'Lender' ? Header_Lender : Header_KYC;
   const mainWalletActions = [
     { icon: '➕', label: 'Add' },
     { icon: '💸', label: 'Withdraw' },
@@ -22,7 +26,7 @@ const MyWallets = () => {
 
   return (
     <main className="my-wallets-page">
-      <Header_KYC/>
+      <PageHeader />
       <div className="page-container">
        
         

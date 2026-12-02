@@ -1,6 +1,6 @@
 
 import React from 'react';
-import Header_KYC from '/src/components/global/Header_KYC.jsx';
+import Header_KYC from '../global/Header_KYC';
 import Footer from '../global/Footer_KYC';
 import { WhyKYCSection } from '../global/KYC_Farmer/WhyKycSection';
 import { AlertBox } from '../global/KYC_Farmer/AlertBox';
