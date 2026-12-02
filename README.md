@@ -202,7 +202,12 @@ FarmFi/
 │   └── server.js        # Starts the app: config check, MongoDB, background jobs
 ├── public/              # Static assets
 ├── src/
-│   ├── components/      # React components (pages, global components)
+│   ├── components/
+│   │   ├── pages/       # One component per route
+│   │   ├── ui/          # App shell (sidebar), page header, stats, badges, alerts
+│   │   ├── site/        # Public site header, footer and hero art
+│   │   └── farmer/, lender/, admin/, wallet/   # Pieces used by each area
+│   ├── styles/farmfi.css  # Design system: colours, type, buttons, forms, tables
 │   ├── App.jsx          # Main App component
 │   └── main.jsx         # Entry point
 ├── package.json         # Dependencies and scripts

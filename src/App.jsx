@@ -32,7 +32,6 @@ import KycReviews from './components/pages/kycReviews_Admin';
 import LoanRequests from './components/pages/loanRequests';
 import PaymentsAdmin from './components/pages/paymentsAdmin';
 
-import './App.css';
 
 const only = (roles, element) => <ProtectedRoute roles={roles}>{element}</ProtectedRoute>;
 

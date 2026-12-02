@@ -13,8 +13,9 @@ export default function ProtectedRoute({ roles, children }) {
 
   if (loading) {
     return (
-      <div style={{ padding: '4rem', textAlign: 'center', color: '#6b7280' }}>
-        Loading…
+      <div className="empty" style={{ minHeight: '60vh', justifyContent: 'center' }}>
+        <div className="skeleton" style={{ width: 160, height: 12 }} />
+        <span className="caption">Loading your account…</span>
       </div>
     );
   }

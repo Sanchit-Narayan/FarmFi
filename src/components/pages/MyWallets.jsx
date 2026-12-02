@@ -1,21 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import WalletCard from '../global/Wallets_Components/WalletCard/WalletCard';
-import TransactionHistory from '../global/Wallets_Components/TransactionHistory/TransactionHistory';
+import AppShell from '../ui/AppShell';
+import { Alert, PageHead } from '../ui';
+import Ledger from '../wallet/Ledger';
 import { isIncoming } from '../../utils/transactions';
-import Header_KYC from '../global/Header_KYC';
-import Header_Lender from '../global/Header_Lender';
 import { useAuth } from '../../auth/authContext';
 import api, { errorMessage } from '../../api/client';
 import { formatINR } from '../../utils/format';
-import './MyWallets.css';
+import '../wallet/wallet.css';
 
 const QUICK_AMOUNTS = [1000, 5000, 10000, 50000];
 
 const MyWallets = () => {
   const { user } = useAuth();
   const isLender = user?.role === 'Lender';
-  const PageHeader = isLender ? Header_Lender : Header_KYC;
 
   const [wallet, setWallet] = useState(null);
   const [transactions, setTransactions] = useState([]);
@@ -97,67 +95,62 @@ const MyWallets = () => {
   };
 
   return (
-    <main className="my-wallets-page">
-      <PageHeader />
-      <div className="page-container">
-        <div className="page-header">
-          <h1 className="page-title">My Wallet</h1>
-          <p className="page-subtitle">
-            {isLender
+    <AppShell>
+      <div className="page">
+        <PageHead
+          eyebrow="Money"
+          title="Wallet"
+          sub={
+            isLender
               ? 'Add money here to fund loans. Repayments from farmers land here with interest.'
-              : 'Loan money arrives here when a lender funds your loan. Installments are paid from here.'}
-          </p>
-        </div>
+              : 'Loan money arrives here when a lender funds your loan. Installments are paid from here.'
+          }
+        />
 
         {loadError && (
-          <div className="wallet-notice error" role="alert">
-            {loadError} <button onClick={load}>Retry</button>
-          </div>
+          <Alert tone="error" action={<button type="button" className="btn btn-secondary btn-sm" onClick={load}>Retry</button>}>
+            {loadError}
+          </Alert>
         )}
 
-        <div className="wallets-grid">
-          <div className="wallet-item">
-            <WalletCard type="FarmFi Wallet" balance={balance} loading={loading} color="green" icon="💼" />
-            <div className="wallet-totals">
-              <div>
-                <span className="wallet-totals-label">Money in</span>
-                <span className="wallet-totals-value positive">{formatINR(totals.in)}</span>
-              </div>
-              <div>
-                <span className="wallet-totals-label">Money out</span>
-                <span className="wallet-totals-value negative">{formatINR(totals.out)}</span>
+        <div className="split">
+          <div className="wallet-hero">
+            <div>
+              <div className="wallet-hero-label">Available balance</div>
+              <div className="wallet-hero-balance num" data-testid="wallet-balance" aria-live="polite">
+                {loading ? '…' : formatINR(balance)}
               </div>
             </div>
-            <Link className="wallet-next-step" to={isLender ? '/browseLoans' : '/farmer-dashboard'}>
-              {isLender ? 'Browse loans to fund →' : 'Go to my loans →'}
+            <div className="wallet-hero-flows">
+              <div>
+                <span>Money in</span>
+                <strong className="num">{formatINR(totals.in)}</strong>
+              </div>
+              <div>
+                <span>Money out</span>
+                <strong className="num">{formatINR(totals.out)}</strong>
+              </div>
+            </div>
+            <Link className="link-arrow" to={isLender ? '/browseLoans' : '/farmer-dashboard'}>
+              {isLender ? 'Browse loans to fund' : 'Go to my loans'} →
             </Link>
           </div>
 
-          <form className="wallet-form" onSubmit={submit}>
-            <div className="wallet-form-tabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'deposit'}
-                className={mode === 'deposit' ? 'active' : ''}
-                onClick={() => switchMode('deposit')}
-              >
+          <form className="card wallet-form" onSubmit={submit}>
+            <div className="segmented" role="tablist" aria-label="Add or withdraw">
+              <button type="button" role="tab" aria-selected={mode === 'deposit'} onClick={() => switchMode('deposit')}>
                 Add money
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'withdraw'}
-                className={mode === 'withdraw' ? 'active' : ''}
-                onClick={() => switchMode('withdraw')}
-              >
+              <button type="button" role="tab" aria-selected={mode === 'withdraw'} onClick={() => switchMode('withdraw')}>
                 Withdraw
               </button>
             </div>
 
-            <label className="wallet-field">
-              <span>Amount (₹)</span>
+            <label className="field" htmlFor="wallet-amount">
+              <span className="field-label">Amount (₹)</span>
               <input
+                id="wallet-amount"
+                className="input num"
                 type="number"
                 min="1"
                 step="1"
@@ -166,53 +159,47 @@ const MyWallets = () => {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 aria-label="Amount"
+                aria-invalid={tooMuch}
                 required
               />
+              {tooMuch && <span className="field-hint negative">That is more than your balance of {formatINR(balance)}.</span>}
             </label>
 
-            <div className="quick-amounts">
+            <div className="chips">
               {QUICK_AMOUNTS.map((a) => (
-                <button type="button" key={a} onClick={() => setAmount(String(a))}>
+                <button type="button" key={a} className="chip" onClick={() => setAmount(String(a))}>
                   {formatINR(a)}
                 </button>
               ))}
               {mode === 'withdraw' && balance > 0 && (
-                <button type="button" onClick={() => setAmount(String(balance))}>
+                <button type="button" className="chip" onClick={() => setAmount(String(balance))}>
                   All
                 </button>
               )}
             </div>
 
-            <label className="wallet-field">
-              <span>{mode === 'deposit' ? 'Pay with' : 'Send to'}</span>
-              <select value={method} onChange={(e) => setMethod(e.target.value)} aria-label="Method">
+            <label className="field" htmlFor="wallet-method">
+              <span className="field-label">{mode === 'deposit' ? 'Pay with' : 'Send to'}</span>
+              <select id="wallet-method" className="input" value={method} onChange={(e) => setMethod(e.target.value)} aria-label="Method">
                 {methods.map((m) => (
                   <option key={m}>{m}</option>
                 ))}
               </select>
             </label>
 
-            {tooMuch && <p className="wallet-hint">That is more than your balance of {formatINR(balance)}.</p>}
-
-            <button className="wallet-submit" type="submit" disabled={submitting || tooMuch || loading}>
+            <button className="btn btn-primary btn-block btn-lg" type="submit" disabled={submitting || tooMuch || loading}>
               {submitting ? 'Working…' : mode === 'deposit' ? 'Add money' : 'Withdraw'}
             </button>
 
-            {notice && (
-              <div className={`wallet-notice ${notice.type}`} role={notice.type === 'error' ? 'alert' : 'status'}>
-                {notice.text}
-              </div>
-            )}
+            {notice && <Alert tone={notice.type}>{notice.text}</Alert>}
 
-            <p className="wallet-demo-note">
-              Demo mode: no real bank or UPI payment happens. Balances change only inside FarmFi.
-            </p>
+            <p className="wallet-demo">Demo mode: no real bank or UPI payment happens. Balances change only inside FarmFi.</p>
           </form>
         </div>
 
-        <TransactionHistory transactions={transactions} loading={loading} />
+        <Ledger transactions={transactions} loading={loading} />
       </div>
-    </main>
+    </AppShell>
   );
 };
 

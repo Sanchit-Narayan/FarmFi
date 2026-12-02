@@ -1,490 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import Sidebar from "../global/Admin_Components/sidebar_admin";
+import { Check, Search, X } from 'lucide-react';
+import AppShell from '../ui/AppShell';
+import { Alert, Empty, PageHead, Skeleton, Stat, StatusBadge } from '../ui';
 import api, { errorMessage } from '../../api/client';
-
-/* STYLES - In a real project, move this to styles.css */
-const styles = `
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
-  background-color: #f9fafb;
-}
-
-.app {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
-
-/* Header Styles */
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 32px;
-  background-color: white;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.logo-text {
-  font-size: 20px;
-  font-weight: 600;
-  color: #111827;
-}
-
-.portal-title {
-  color: #6b7280;
-  font-size: 14px;
-  margin-left: 24px;
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-
-.notification-bell {
-  position: relative;
-  font-size: 20px;
-  cursor: pointer;
-}
-
-.notification-badge {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  background-color: #ef4444;
-  color: white;
-  border-radius: 50%;
-  width: 18px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.user-profile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-
-.user-profile img {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-}
-
-.user-profile span {
-  font-size: 14px;
-  color: #111827;
-  font-weight: 500;
-}
-
-.dropdown-arrow {
-  font-size: 10px;
-  color: #6b7280;
-}
-
-/* Main Container */
-.main-container {
-  display: block;
-}
-
-/* Sidebar Styles */
-.sidebar {
-  width: 240px;
-  background-color: white;
-  border-right: 1px solid #e5e7eb;
-  padding: 24px 0;
-}
-
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 24px;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.menu-item:hover {
-  background-color: #f3f4f6;
-}
-
-.menu-item.active {
-  background-color: #d1fae5;
-  border-left: 3px solid #10B981;
-  color: #065f46;
-}
-
-.menu-icon {
-  font-size: 18px;
-}
-
-.menu-label {
-  font-size: 14px;
-  font-weight: 500;
-}
-
-/* Content Area */
-.content {
-  padding: 32px;
-}
-
-.page-title {
-  font-size: 28px;
-  font-weight: 700;
-  color: #111827;
-  margin-bottom: 24px;
-}
-
-/* Stats Grid */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-  margin-bottom: 32px;
-}
-
-.stats-card {
-  background-color: white;
-  border-radius: 8px;
-  padding: 24px;
-  border: 1px solid #e5e7eb;
-}
-
-.stats-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.stats-title {
-  font-size: 14px;
-  color: #6b7280;
-  font-weight: 500;
-}
-
-.stats-icon {
-  font-size: 24px;
-}
-
-.stats-value {
-  font-size: 32px;
-  font-weight: 700;
-  color: #111827;
-  margin-bottom: 8px;
-}
-
-.stats-subtitle {
-  font-size: 13px;
-  font-weight: 500;
-}
-
-/* Table Container */
-.table-container {
-  background-color: white;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  padding: 24px;
-}
-
-.table-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.table-header h2 {
-  font-size: 18px;
-  font-weight: 600;
-  color: #111827;
-}
-
-.view-all {
-  color: #10B981;
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.table-controls {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-
-.search-input {
-  flex: 1;
-  padding: 10px 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  font-size: 14px;
-}
-
-.search-input::placeholder {
-  color: #9ca3af;
-}
-
-.filter-dropdown {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  background-color: white;
-}
-
-.filter-dropdown select {
-  border: none;
-  outline: none;
-  font-size: 14px;
-  cursor: pointer;
-  background-color: transparent;
-}
-
-/* Table Styles */
-.loan-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.loan-table thead {
-  background-color: #f9fafb;
-}
-
-.loan-table th {
-  padding: 12px 16px;
-  text-align: left;
-  font-size: 12px;
-  font-weight: 600;
-  color: #6b7280;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.loan-table td {
-  padding: 16px;
-  border-top: 1px solid #e5e7eb;
-  font-size: 14px;
-  color: #111827;
-}
-
-.farmer-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.farmer-name {
-  font-weight: 600;
-  color: #111827;
-}
-
-.farm-type {
-  font-size: 13px;
-  color: #6b7280;
-}
-
-.amount {
-  font-weight: 600;
-}
-
-.status-badge {
-  padding: 4px 12px;
-  border-radius: 12px;
-  font-size: 12px;
-  font-weight: 600;
-  display: inline-block;
-}
-
-.status-pending {
-  background-color: #fef3c7;
-  color: #92400e;
-}
-
-.status-under-review {
-  background-color: #dbeafe;
-  color: #1e40af;
-}
-
-.status-approved {
-  background-color: #d1fae5;
-  color: #065f46;
-}
-
-.status-active {
-  background: #DBEAFE;
-  color: #1E40AF;
-}
-
-.status-completed {
-  background: #F3F4F6;
-  color: #374151;
-}
-
-.status-rejected {
-  background-color: #fee2e2;
-  color: #991b1b;
-}
-
-.submitted-time {
-  color: #6b7280;
-  font-size: 13px;
-}
-
-.action-buttons {
-  display: flex;
-  gap: 8px;
-}
-
-.approve-btn, .reject-btn, .view-details-btn {
-  padding: 8px 16px;
-  border-radius: 6px;
-  border: none;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 0.2s;
-}
-
-.approve-btn {
-  background-color: #10B981;
-  color: white;
-}
-
-.reject-btn {
-  background-color: #ef4444;
-  color: white;
-}
-
-.view-details-btn {
-  background-color: #f3f4f6;
-  color: #111827;
-  border: 1px solid #e5e7eb;
-}
-
-.approve-btn:hover, .reject-btn:hover, .view-details-btn:hover {
-  opacity: 0.8;
-}
-
-/* Pagination */
-.pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid #e5e7eb;
-}
-
-.pagination-info {
-  font-size: 14px;
-  color: #6b7280;
-}
-
-.pagination-controls {
-  display: flex;
-  gap: 8px;
-}
-
-.pagination-btn {
-  padding: 8px 12px;
-  border: 1px solid #e5e7eb;
-  background-color: white;
-  border-radius: 6px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background-color 0.2s;
-}
-
-.pagination-btn:hover:not(:disabled) {
-  background-color: #f3f4f6;
-}
-
-.pagination-btn.active {
-  background-color: #10B981;
-  color: white;
-  border-color: #10B981;
-}
-
-.pagination-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-@media (max-width: 1024px) {
-  .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .content {
-    padding: 16px;
-  }
-}
-.reject-inline {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.reject-inline input {
-  border: 1px solid #E5E7EB;
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 13px;
-  min-width: 180px;
-}
-
-.page-message {
-  padding: 12px 16px;
-  border-radius: 8px;
-  margin-bottom: 16px;
-  font-size: 14px;
-}
-
-.page-message.error { background: #FEF2F2; color: #B91C1C; }
-.page-message.success { background: #F0FDF4; color: #15803D; }
-
-.loan-table button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.loan-note {
-  font-size: 12px;
-  color: #6B7280;
-  margin-top: 4px;
-}
-`;
-
-const formatINR = (n) =>
-  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n || 0);
+import { formatINR } from '../../utils/format';
+import '../admin/admin.css';
 
 const timeAgo = (date) => {
   if (!date) return '';
@@ -496,26 +16,7 @@ const timeAgo = (date) => {
   return new Date(date).toLocaleDateString('en-IN');
 };
 
-// Stats Card Component
-const StatsCard = ({ title, value, subtitle, icon, subtitleColor }) => {
-  return (
-    <div className="stats-card">
-      <div className="stats-content">
-        <div className="stats-header">
-          <span className="stats-title">{title}</span>
-          <span className="stats-icon">{icon}</span>
-        </div>
-        <div className="stats-value">{value}</div>
-        <div className="stats-subtitle" style={{ color: subtitleColor }}>
-          {subtitle}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// Loan Request Row Component
-const LoanRequestRow = ({ loan, busy, onApprove, onReject }) => {
+const RequestCard = ({ loan, busy, onApprove, onReject }) => {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const farmer = loan.farmerId || {};
@@ -524,76 +25,75 @@ const LoanRequestRow = ({ loan, busy, onApprove, onReject }) => {
   const canReject = loan.status === 'Pending' || loan.status === 'Approved';
 
   return (
-    <tr>
-      <td>
-        <div className="farmer-info">
-          <div className="farmer-name">{farmer.fullName || 'Unknown farmer'}</div>
-          <div className="farm-type">
-            {[farm.farmType && `${farm.farmType} farm`, farm.location?.state].filter(Boolean).join(' · ')}
-            {farmer.kycStatus && farmer.kycStatus !== 'Verified' && ` · KYC ${farmer.kycStatus}`}
+    <article className="card request">
+      <div className="request-main">
+        <div className="kyc-card-top">
+          <div style={{ minWidth: 0 }}>
+            <div className="caption num">{loan.loanId} · {timeAgo(loan.createdAt)}</div>
+            <h3 className="kyc-card-name">{loan.purpose}</h3>
+            <div className="caption">
+              {farmer.fullName || 'Unknown farmer'}
+              {[farm.farmType, farm.location?.state].filter(Boolean).map((v) => ` · ${v}`).join('')}
+              {farmer.kycStatus && farmer.kycStatus !== 'Verified' && (
+                <span className="negative"> · KYC {farmer.kycStatus.toLowerCase()}</span>
+              )}
+            </div>
           </div>
+          <StatusBadge status={loan.status} />
         </div>
-      </td>
-      <td className="amount">
-        {formatINR(loan.amount)}
-        <div className="loan-note">{loan.durationMonths} months · {loan.interestRate}%</div>
-      </td>
-      <td>
-        {loan.purpose}
-        <div className="loan-note">{loan.loanId}</div>
-      </td>
-      <td>
-        <span className={`status-badge status-${loan.status.toLowerCase()}`}>{loan.status}</span>
-        {loan.lenderId?.fullName && <div className="loan-note">Funded by {loan.lenderId.fullName}</div>}
-        {loan.status === 'Approved' && <div className="loan-note">Waiting for a lender</div>}
-        {loan.rejectionReason && <div className="loan-note">{loan.rejectionReason}</div>}
-      </td>
-      <td className="submitted-time">{timeAgo(loan.createdAt)}</td>
-      <td>
-        <div className="action-buttons">
-          {rejecting ? (
-            <div className="reject-inline">
-              <input
-                placeholder="Reason (farmer sees this)"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                aria-label="Rejection reason"
-              />
-              <button
-                className="reject-btn"
-                disabled={busy || !reason.trim()}
-                onClick={() => onReject(loan._id, reason.trim())}
-              >
-                Reject
-              </button>
-              <button className="view-details-btn" onClick={() => setRejecting(false)} disabled={busy}>
-                Cancel
+
+        <dl className="request-terms">
+          <div><dt>Amount</dt><dd className="num">{formatINR(loan.amount)}</dd></div>
+          <div><dt>Term</dt><dd className="num">{loan.durationMonths} months</dd></div>
+          <div><dt>Rate</dt><dd className="num">{loan.interestRate}%</dd></div>
+          <div><dt>Repays</dt><dd className="num">{loan.totalRepayable ? formatINR(loan.totalRepayable) : "–"}</dd></div>
+        </dl>
+
+        {(loan.lenderId?.fullName || loan.status === 'Approved' || loan.rejectionReason) && (
+          <p className="caption" style={{ margin: 0 }}>
+            {loan.lenderId?.fullName && `Funded by ${loan.lenderId.fullName}`}
+            {loan.status === 'Approved' && 'Approved. Waiting for a lender.'}
+            {loan.rejectionReason && `Reason: ${loan.rejectionReason}`}
+          </p>
+        )}
+
+        {rejecting ? (
+          <div className="reject-box">
+            <input
+              className="input"
+              placeholder="Reason (the farmer sees this)"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              aria-label="Rejection reason"
+            />
+            <div className="review-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setRejecting(false)} disabled={busy}>Cancel</button>
+              <button type="button" className="btn btn-danger" disabled={busy || !reason.trim()} onClick={() => onReject(loan._id, reason.trim())}>
+                Confirm reject
               </button>
             </div>
-          ) : (
-            <>
+          </div>
+        ) : (
+          canReject && (
+            <div className="review-actions">
               {canDecide && (
-                <button className="approve-btn" disabled={busy} onClick={() => onApprove(loan._id)}>
-                  ✓ Approve
+                <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onApprove(loan._id)}>
+                  <Check size={16} aria-hidden="true" /> Approve
                 </button>
               )}
-              {canReject && (
-                <button className="reject-btn" disabled={busy} onClick={() => setRejecting(true)}>
-                  ✕ Reject
-                </button>
-              )}
-              {!canReject && <span className="loan-note">No action needed</span>}
-            </>
-          )}
-        </div>
-      </td>
-    </tr>
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setRejecting(true)}>
+                <X size={16} aria-hidden="true" /> Reject
+              </button>
+            </div>
+          )
+        )}
+      </div>
+    </article>
   );
 };
 
-const STATUS_OPTIONS = ['all', 'Pending', 'Approved', 'Active', 'Completed', 'Rejected'];
+const STATUS_OPTIONS = ['Pending', 'Approved', 'Active', 'Completed', 'Rejected', 'all'];
 
-// Main App Component
 const LoanRequests = () => {
   const [status, setStatus] = useState('Pending');
   const [search, setSearch] = useState('');
@@ -637,7 +137,6 @@ const LoanRequests = () => {
   const count = (s) => counts[s]?.count || 0;
   const totalRequests = Object.values(counts).reduce((a, c) => a + c.count, 0);
   const totalFunded = ['Active', 'Completed'].reduce((a, s) => a + (counts[s]?.amount || 0), 0);
-
   const term = search.trim().toLowerCase();
   const visible = term
     ? loans.filter((l) =>
@@ -648,114 +147,55 @@ const LoanRequests = () => {
     : loans;
 
   return (
-    <div className="app">
-      <style>{styles}</style>
-      <div className="main-container">
-        <Sidebar />
-        <main className="content admin-main">
-          <h1 className="page-title">Loan Requests</h1>
+    <AppShell>
+      <div className="page">
+        <PageHead eyebrow="Admin" title="Loan requests" sub="Approve a request to list it for lenders, or reject it with a reason." />
 
-          <div className="stats-grid">
-            <StatsCard
-              title="Total Requests"
-              value={totalRequests}
-              subtitle={`${count('Rejected')} rejected`}
-              icon="💵"
-              subtitleColor="#6B7280"
-            />
-            <StatsCard
-              title="Pending Review"
-              value={count('Pending')}
-              subtitle={count('Pending') ? 'Requires attention' : 'All caught up'}
-              icon="🕐"
-              subtitleColor="#F59E0B"
-            />
-            <StatsCard
-              title="Approved, awaiting funding"
-              value={count('Approved')}
-              subtitle={`${count('Active')} active · ${count('Completed')} completed`}
-              icon="✓"
-              subtitleColor="#10B981"
-            />
-            <StatsCard
-              title="Total Funded"
-              value={formatINR(totalFunded)}
-              subtitle="active and completed loans"
-              icon="📈"
-              subtitleColor="#10B981"
-            />
+        <div className="stat-row">
+          <Stat label="Waiting for you" tone={count('Pending') ? 'accent' : undefined} value={count('Pending')}
+            note={count('Pending') ? 'Needs a decision' : 'All caught up'} />
+          <Stat label="Waiting for a lender" value={count('Approved')} />
+          <Stat label="Funded so far" value={formatINR(totalFunded)} note={`${count('Active')} active · ${count('Completed')} repaid`} />
+          <Stat label="All requests" value={totalRequests} note={`${count('Rejected')} rejected`} />
+        </div>
+
+        {message.text && <Alert tone={message.type}>{message.text}</Alert>}
+
+        <div className="toolbar">
+          <div className="chips" role="tablist" aria-label="Filter by status">
+            {STATUS_OPTIONS.map((s) => (
+              <button key={s} type="button" role="tab" aria-selected={status === s}
+                className={`chip ${status === s ? 'is-active' : ''}`} onClick={() => setStatus(s)}>
+                {s === 'all' ? 'All' : s} <span className="chip-count">{s === 'all' ? totalRequests : count(s)}</span>
+              </button>
+            ))}
           </div>
+          <label className="ledger-search toolbar-end">
+            <Search size={16} aria-hidden="true" />
+            <input type="search" className="input" placeholder="Farmer, purpose or loan ID" aria-label="Search loans"
+              value={search} onChange={(e) => setSearch(e.target.value)} />
+          </label>
+        </div>
 
-          {message.text && (
-            <div className={`page-message ${message.type}`} role={message.type === 'error' ? 'alert' : 'status'}>
-              {message.text}
-            </div>
-          )}
-
-          <div className="table-container">
-            <div className="table-header">
-              <h2>{status === 'all' ? 'All Loan Requests' : `${status} Loans`}</h2>
-            </div>
-
-            <div className="table-controls">
-              <input
-                type="text"
-                placeholder="Search by farmer, purpose or loan ID..."
-                className="search-input"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+        {loading ? (
+          <div className="card"><Skeleton height={120} /></div>
+        ) : visible.length === 0 ? (
+          <Empty title={status === 'Pending' && !term ? 'No requests waiting for review' : 'No loans here'} />
+        ) : (
+          <div className="stack">
+            {visible.map((loan) => (
+              <RequestCard
+                key={loan._id}
+                loan={loan}
+                busy={busyId === loan._id}
+                onApprove={(id) => act(id, 'approve')}
+                onReject={(id, reason) => act(id, 'reject', reason)}
               />
-              <div className="filter-dropdown">
-                <span>🔽</span>
-                <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
-                  {STATUS_OPTIONS.map((s) => (
-                    <option key={s} value={s}>
-                      {s === 'all' ? 'All Status' : s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <table className="loan-table">
-              <thead>
-                <tr>
-                  <th>Farmer</th>
-                  <th>Amount</th>
-                  <th>Purpose</th>
-                  <th>Status</th>
-                  <th>Submitted</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: 32 }}>Loading…</td></tr>
-                ) : visible.length === 0 ? (
-                  <tr><td colSpan={6} style={{ textAlign: 'center', padding: 32 }}>No loans here.</td></tr>
-                ) : (
-                  visible.map((loan) => (
-                    <LoanRequestRow
-                      key={loan._id}
-                      loan={loan}
-                      busy={busyId === loan._id}
-                      onApprove={(id) => act(id, 'approve')}
-                      onReject={(id, reason) => act(id, 'reject', reason)}
-                    />
-                  ))
-                )}
-              </tbody>
-            </table>
-
-            <div className="pagination">
-              <span className="pagination-info">
-                Showing {visible.length} of {loans.length} {status === 'all' ? '' : status.toLowerCase()} loans
-              </span>
-            </div>
+            ))}
           </div>
-        </main>
+        )}
       </div>
-    </div>
+    </AppShell>
   );
 };
 

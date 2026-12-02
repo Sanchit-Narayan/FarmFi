@@ -1,26 +1,24 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import './Admin_LandingPage.css';
-
-import Header from '../global/header_homepage';
-import Footer from '../global/Footer_KYC';
+import { BadgeCheck, ClipboardList, CreditCard } from 'lucide-react';
+import PublicLayout from '../site/PublicLayout';
 import { useAuth } from '../../auth/authContext';
 
 const DUTIES = [
   {
-    icon: '🪪',
-    title: 'Verify farmers',
-    text: 'Open each farmer’s ID and land documents, then verify them or send them back with a reason. Only verified farmers can borrow.',
+    icon: BadgeCheck,
+    title: 'Every farmer is verified',
+    text: 'A reviewer opens each farmer’s ID and land documents and verifies them or sends them back with a reason. Only verified farmers can borrow.',
   },
   {
-    icon: '📋',
-    title: 'Approve loans',
-    text: 'Check every application against the farm’s size, history and purpose. Approved loans appear to lenders straight away.',
+    icon: ClipboardList,
+    title: 'Every loan is reviewed',
+    text: 'Applications are checked against the farm’s size, history and purpose before lenders ever see them.',
   },
   {
-    icon: '💳',
-    title: 'Watch repayments',
-    text: 'See overdue installments the day they slip, what is due in the next 30 days, and what has been collected.',
+    icon: CreditCard,
+    title: 'Every repayment is tracked',
+    text: 'Reviewers see overdue installments the day they slip, what is due in the next 30 days, and what has been collected.',
   },
 ];
 
@@ -29,37 +27,47 @@ const AdminLanding = () => {
   const isAdmin = user?.role === 'Admin';
 
   return (
-    <div className="admin-landing">
-      <Header />
-      <main className="admin-landing-main">
-        <section className="admin-landing-hero">
-          <h1>Keeping FarmFi trustworthy</h1>
-          <p>
-            Admins are the checkpoint between farmers and lenders. Every borrower is verified, every loan is
-            reviewed, and every repayment is tracked.
-          </p>
-          <Link to={isAdmin ? '/admin-dashboard' : '/login'} className="admin-landing-cta">
-            {isAdmin ? 'Open the admin dashboard' : 'Admin sign in'}
-          </Link>
-          {!isAdmin && (
-            <p className="admin-landing-note">
-              Admin accounts are created by the platform team, not through sign-up.
+    <PublicLayout>
+      <section className="subhero">
+        <div className="subhero-inner" style={{ gridTemplateColumns: '1fr' }}>
+          <div>
+            <div className="eyebrow">How we verify</div>
+            <h1>A person checks every step.</h1>
+            <p>
+              FarmFi’s reviewers are the checkpoint between farmers and lenders. Here is what they do before money moves,
+              and while it is being repaid.
             </p>
-          )}
-        </section>
+            <div className="hero-cta">
+              <Link to={isAdmin ? '/admin-dashboard' : '/login'} className="btn btn-primary btn-lg">
+                {isAdmin ? 'Open the reviewer dashboard' : 'Reviewer sign in'}
+              </Link>
+            </div>
+            {!isAdmin && (
+              <p className="caption" style={{ fontSize: 'var(--text-sm)' }}>
+                Reviewer accounts are created by the FarmFi team, not through sign-up.
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
 
-        <section className="admin-landing-duties">
-          {DUTIES.map((d) => (
-            <article key={d.title} className="admin-landing-card">
-              <div className="admin-landing-icon" aria-hidden="true">{d.icon}</div>
-              <h2>{d.title}</h2>
-              <p>{d.text}</p>
-            </article>
-          ))}
-        </section>
-      </main>
-      <Footer />
-    </div>
+      <section className="band">
+        <div className="band-inner">
+          <div className="trust">
+            {DUTIES.map((d) => {
+              const Icon = d.icon;
+              return (
+                <div key={d.title} className="trust-item">
+                  <Icon size={24} aria-hidden="true" />
+                  <h3>{d.title}</h3>
+                  <p>{d.text}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </PublicLayout>
   );
 };
 

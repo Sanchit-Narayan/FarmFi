@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import InputField from '../global/inputField';
-import Header from '../global/header_homepage';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import PublicLayout from '../site/PublicLayout';
+import LoanTicket from '../site/LoanTicket';
+import { Alert } from '../ui';
 import { errorMessage } from '../../api/client';
 import { homePathFor, useAuth } from '../../auth/authContext';
-import './loginPage.css';
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -15,94 +15,86 @@ const LoginPage = () => {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const handleSignUpClick = () => {
-    navigate('/signup');
-  };
-
   const handleSubmit = async (e) => {
-    e?.preventDefault();
+    e.preventDefault();
     if (!username || !password) {
-      setError('Please enter your username and password.');
+      setError('Enter your username and password.');
       return;
     }
-
     setSubmitting(true);
     setError('');
     try {
       // The account's role decides where the user goes next
       const user = await login(username.trim(), password);
-      const from = location.state?.from;
-      navigate(from || homePathFor(user.role), { replace: true });
+      navigate(location.state?.from || homePathFor(user.role), { replace: true });
     } catch (err) {
-      setError(errorMessage(err, 'Could not sign in. Please try again.'));
+      setError(errorMessage(err, 'Could not sign in. Try again.'));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="app">
-      <Header />
+    <PublicLayout bare>
+      <div className="auth">
+        <div className="auth-art">
+          <div>
+            <h2>Welcome back to the field.</h2>
+            <p>Check your loans, repayments and wallet in one place.</p>
+          </div>
+          <LoanTicket />
+        </div>
 
-      <div className="login-page1">
-        <div className="login-container">
-          {/* Logo and Title */}
-          <div className="login-header">
-            <div className="logo-section">
-              <div className="logo">
-                <svg className="logo-icon" fill="currentColor" viewBox="0 0 20 20">
-                  <path
-                    fillRule="evenodd"
-                    d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 8.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              </div>
-              <h1 className="brand-title">FarmFi</h1>
+        <div className="auth-form-wrap">
+          <form className="auth-form" onSubmit={handleSubmit} noValidate>
+            <div>
+              <h1>Sign in</h1>
+              <p className="muted" style={{ marginTop: 6 }}>Farmers, lenders and reviewers all sign in here.</p>
             </div>
-            <p className="login-subtitle">Sign in to your account</p>
-          </div>
 
-          {/* Login Form */}
-          <form className="login-form" onSubmit={handleSubmit}>
-            <InputField
-              type="text"
-              placeholder="Username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
+            <label className="field" htmlFor="login-username">
+              <span className="field-label">Username</span>
+              <input
+                id="login-username"
+                className="input"
+                placeholder="Username"
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </label>
 
-            <InputField
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            <label className="field" htmlFor="login-password">
+              <span className="field-label">Password</span>
+              <input
+                id="login-password"
+                className="input"
+                type="password"
+                placeholder="Password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
 
-            {error && (
-              <p role="alert" style={{ color: '#dc2626', fontSize: '0.9rem', margin: 0 }}>
-                {error}
-              </p>
-            )}
+            {error && <Alert tone="error">{error}</Alert>}
 
-            <button type="submit" className="login-button" disabled={submitting}>
-              {submitting ? 'Signing in…' : 'Sign In'}
+            <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={submitting}>
+              {submitting ? 'Signing in…' : 'Sign in'}
             </button>
-          </form>
 
-          <div className="login-footer">
-            <p className="signup-link">
-              Don’t have an account?{' '}
-              <button className="signup-button" onClick={handleSignUpClick}>
-                Sign up
-              </button>
+            <p className="auth-switch">
+              New to FarmFi? <Link to="/signup">Create an account</Link>
             </p>
-          </div>
+
+            <div className="demo-hint">
+              Trying the demo? Sign in as <code>ravi</code>, <code>priya</code> or <code>admin</code> with
+              password <code>demo1234</code>.
+            </div>
+          </form>
         </div>
       </div>
-    </div>
+    </PublicLayout>
   );
 };
 

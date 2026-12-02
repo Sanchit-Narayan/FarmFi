@@ -1,0 +1,49 @@
+.queue { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.queue-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px; border-radius: var(--radius);
+  background: var(--forest); color: var(--on-forest);
+  text-decoration: none; font-weight: 600; font-size: var(--text-sm);
+  transition: background 0.15s;
+}
+.queue-item:hover { background: var(--forest-2); color: #fff; }
+.queue-n { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 750; color: var(--turmeric); min-width: 1.4em; }
+
+.panels { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+.panel { min-width: 0; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 11px 0; border-top: 1px solid var(--line);
+}
+.rows li:first-child { border-top: 0; padding-top: 0; }
+.panel .empty { padding: 18px; }
+
+/* Review cards (KYC, loan requests) */
+.stack { display: grid; gap: 12px; }
+.kyc-card { display: flex; gap: 16px; align-items: flex-start; min-width: 0; }
+.kyc-card-body { flex: 1; min-width: 0; display: grid; gap: 12px; }
+.kyc-card-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.kyc-card-name { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); }
+.kyc-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.kyc-meta span { display: inline-flex; align-items: center; gap: 5px; }
+.chip-missing { border-style: dashed; color: var(--ink-3); }
+a.chip { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.review-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.reject-box { display: grid; gap: 10px; padding: 14px; border-radius: var(--radius-sm); background: var(--clay-soft); }
+.reject-box .review-actions { justify-content: flex-end; }
+
+@media (max-width: 600px) {
+  .kyc-card > .offer-avatar { display: none; }
+}
+
+.request-main { display: grid; gap: 14px; min-width: 0; }
+.request-terms {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0;
+  padding: 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line);
+}
+.request-terms dt { font-size: var(--text-xs); color: var(--ink-3); }
+.request-terms dd { margin: 2px 0 0; font-weight: 650; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .request-terms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
