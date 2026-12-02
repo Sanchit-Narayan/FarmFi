@@ -1,64 +1,60 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
 import InputField from '../global/inputField';
 import Header from '../global/header_homepage';
+import { errorMessage } from '../../api/client';
+import { homePathFor, useAuth } from '../../auth/authContext';
 import './signUpPage.css';
+
+// Admin accounts are created by the seed script, not from this form
+const ROLES = ['Farmer', 'Lender'];
 
 const SignUpPage = () => {
   const navigate = useNavigate();
-  const [activeRole, setActiveRole] = useState('Lender');
+  const { register } = useAuth();
+  const [activeRole, setActiveRole] = useState('Farmer');
+  const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-
-  // --- FIX #3: Add states for required fields ---
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = async () => {
-    // Add email and phone to the check
-    if (!username || !password || !confirmPassword || !email || !phone) {
-      alert('Please fill in all fields!');
+  const handleSubmit = async (e) => {
+    e?.preventDefault();
+
+    if (!fullName || !username || !password || !confirmPassword || !email || !phone) {
+      setError('Please fill in all fields.');
       return;
     }
-
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
     if (password !== confirmPassword) {
-      alert('Passwords do not match!');
+      setError('Passwords do not match.');
       return;
     }
 
-    console.log('Sign up attempt:', { activeRole, username, email, phone });
-
+    setSubmitting(true);
+    setError('');
     try {
-      const response = await axios.post(
-        // --- FIX #1: Use relative URL for proxy ---
-        '/api/auth/register',
-        {
-          username,
-          password,
-          role: activeRole,
-          // --- FIX #3: Send the required fields ---
-          email,
-          phone,
-        },
-        // --- FIX #2: Add withCredentials to allow session creation ---
-        {
-          withCredentials: true,
-        }
-      );
-
-      console.log('User created successfully:', response.data);
-      alert('Signup successful! You can now log in.');
-      navigate('/login');
-
-    } catch (error) {
-      console.error('Signup Error:', error);
-      if (error.response && error.response.data.message) {
-        alert(error.response.data.message);
-      } else {
-        alert('Something went wrong! Please try again later.');
-      }
+      // Signing up also logs the user in and creates their profile
+      const user = await register({
+        fullName: fullName.trim(),
+        username: username.trim(),
+        password,
+        role: activeRole,
+        email: email.trim(),
+        phone: phone.trim(),
+      });
+      navigate(homePathFor(user.role), { replace: true });
+    } catch (err) {
+      setError(errorMessage(err, 'Could not create your account. Please try again.'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -89,9 +85,10 @@ const SignUpPage = () => {
 
           {/* Role Selection */}
           <div className="role-selector">
-            {['Farmer', 'Lender', 'Admin'].map((role) => (
+            {ROLES.map((role) => (
               <button
                 key={role}
+                type="button"
                 onClick={() => setActiveRole(role)}
                 className={`role-button ${activeRole === role ? 'active' : ''}`}
               >
@@ -101,7 +98,15 @@ const SignUpPage = () => {
           </div>
 
           {/* Signup Form */}
-          <div className="signup-form">
+          <form className="signup-form" onSubmit={handleSubmit}>
+            <InputField
+              type="text"
+              placeholder="Full Name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              required
+            />
+
             <InputField
               type="text"
               placeholder="Username"
@@ -110,7 +115,6 @@ const SignUpPage = () => {
               required
             />
 
-            {/* --- FIX #3: Add Email and Phone fields --- */}
             <InputField
               type="email"
               placeholder="Email Address"
@@ -126,7 +130,6 @@ const SignUpPage = () => {
               onChange={(e) => setPhone(e.target.value)}
               required
             />
-            {/* --- End of new fields --- */}
 
             <InputField
               type="password"
@@ -144,10 +147,16 @@ const SignUpPage = () => {
               required
             />
 
-            <button onClick={handleSubmit} className="signup-button">
-              Sign Up
+            {error && (
+              <p role="alert" style={{ color: '#dc2626', fontSize: '0.9rem', margin: 0 }}>
+                {error}
+              </p>
+            )}
+
+            <button type="submit" className="signup-button" disabled={submitting}>
+              {submitting ? 'Creating account…' : 'Sign Up'}
             </button>
-          </div>
+          </form>
 
           <div className="signup-footer">
             <p className="role-indicator">

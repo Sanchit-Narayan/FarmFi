@@ -1,68 +1,115 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
+import {
+  createProfileForUser,
+  getProfileForUser,
+  publicUser
+} from "../utils/profile.js";
 
 const router = express.Router();
+
+/*
+| Roles a visitor may pick when signing up. Admin accounts are created
+| with `npm run seed` (or directly in the database), never from the form.
+*/
+const SELF_SERVICE_ROLES = ["Farmer", "Lender"];
+
+const startSession = (req, user) =>
+  new Promise((resolve, reject) => {
+    // New session id on every login to prevent session fixation
+    req.session.regenerate((err) => {
+      if (err) return reject(err);
+      req.session.user = {
+        id: user._id,
+        username: user.username,
+        role: user.role
+      };
+      resolve();
+    });
+  });
 
 /**
  * REGISTER USER
  * POST /api/auth/register
+ * Creates the user and its Farmer/Lender profile, then logs them in.
  */
 router.post("/register", async (req, res) => {
+  let user;
   try {
-    const { username, password, role, email } = req.body;
+    const { username, password, role, phone, fullName } = req.body;
+    const email = req.body.email?.trim().toLowerCase();
 
-    if (!username || !password || !role) {
+    if (!username || !password || !role || !email || !phone) {
       return res.status(400).json({
         success: false,
-        message: "Username, password and role are required"
+        message: "Username, password, role, email and phone are required"
+      });
+    }
+
+    if (!SELF_SERVICE_ROLES.includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: "You can only sign up as a Farmer or a Lender"
+      });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters"
       });
     }
 
     const existingUser = await User.findOne({
-      $or: [{ username }, { email }]
+      $or: [{ username: username.trim() }, { email }]
     });
 
     if (existingUser) {
       return res.status(409).json({
         success: false,
-        message: "User already exists"
+        message: "That username or email is already registered"
       });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const user = await User.create({
-      username,
+    user = await User.create({
+      username: username.trim(),
       password: hashedPassword,
       role,
       email
     });
 
-    req.session.user = {
-      id: user._id,
-      username: user.username,
-      role: user.role
-    };
+    const profile = await createProfileForUser(user, {
+      fullName: fullName?.trim(),
+      email,
+      phone: String(phone).trim()
+    });
+
+    await startSession(req, user);
 
     res.status(201).json({
       success: true,
       message: "Registration successful",
-      user: {
-        id: user._id,
-        username: user.username,
-        role: user.role,
-        email: user.email
-      }
+      user: publicUser(user),
+      profile
     });
 
   } catch (error) {
-    console.error("REGISTER ERROR:");
-    console.error(JSON.stringify(error, null, 2));
+    console.error("REGISTER ERROR:", error);
 
-    res.status(500).json({
+    // Don't leave a user behind without a profile
+    if (user) {
+      await User.deleteOne({ _id: user._id }).catch(() => {});
+    }
+
+    const duplicate = error?.code === 11000;
+    res.status(duplicate ? 409 : 500).json({
       success: false,
-      message: error.message
+      message: duplicate
+        ? "That username or email is already registered"
+        : "Registration failed"
     });
   }
 });
@@ -83,9 +130,9 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ username });
+    const user = await User.findOne({ username: username.trim() });
 
-    if (!user) {
+    if (!user || !user.isActive) {
       return res.status(401).json({
         success: false,
         message: "Invalid credentials"
@@ -107,21 +154,15 @@ router.post("/login", async (req, res) => {
     user.lastLogin = new Date();
     await user.save();
 
-    req.session.user = {
-      id: user._id,
-      username: user.username,
-      role: user.role
-    };
+    await startSession(req, user);
+
+    const profile = await getProfileForUser(user);
 
     res.status(200).json({
       success: true,
       message: "Login successful",
-      user: {
-        id: user._id,
-        username: user.username,
-        role: user.role,
-        email: user.email
-      }
+      user: publicUser(user),
+      profile
     });
 
   } catch (error) {
@@ -138,6 +179,7 @@ router.post("/login", async (req, res) => {
 /**
  * GET CURRENT USER
  * GET /api/auth/me
+ * Returns the logged-in user and their Farmer/Lender profile (null for admins).
  */
 router.get("/me", async (req, res) => {
   try {
@@ -160,9 +202,12 @@ router.get("/me", async (req, res) => {
       });
     }
 
+    const profile = await getProfileForUser(user);
+
     res.status(200).json({
       success: true,
-      user
+      user: publicUser(user),
+      profile
     });
 
   } catch (error) {

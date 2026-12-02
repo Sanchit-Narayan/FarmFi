@@ -2,6 +2,7 @@ import express from "express";
 
 import Loan from "../models/Loan.js";
 import Farmer from "../models/Farmer.js";
+import { requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -37,6 +38,9 @@ const requireAdmin = (req, res, next) => {
   next();
 };
 
+// Annual interest rate (%) applied to new applications
+const DEFAULT_INTEREST_RATE = 12;
+
 /*
 |--------------------------------------------------------------------------
 | GENERATE LOAN ID
@@ -55,15 +59,37 @@ const generateLoanId = async () => {
 |--------------------------------------------------------------------------
 | POST /api/loans
 */
-router.post("/", requireAuth, async (req, res) => {
+router.post("/", requireRole("Farmer"), async (req, res) => {
   try {
 
-    const {
-      purpose,
-      amount,
-      interestRate,
-      dueDate
-    } = req.body;
+    const purpose = req.body.purpose?.trim();
+    const amount = Number(req.body.amount);
+    const durationMonths = Number(req.body.durationMonths);
+
+    if (!purpose) {
+      return res.status(400).json({
+        success: false,
+        message: "Loan purpose is required"
+      });
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Loan amount must be a positive number"
+      });
+    }
+
+    if (
+      !Number.isInteger(durationMonths) ||
+      durationMonths < 1 ||
+      durationMonths > 60
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Repayment period must be between 1 and 60 months"
+      });
+    }
 
     const farmer = await Farmer.findOne({
       userId: req.session.user.id
@@ -76,15 +102,20 @@ router.post("/", requireAuth, async (req, res) => {
       });
     }
 
+    const dueDate = new Date();
+    dueDate.setMonth(dueDate.getMonth() + durationMonths);
+
     const loanId = await generateLoanId();
 
+    // Interest rate is set by the platform, never by the applicant
     const loan = await Loan.create({
       loanId,
       farmerId: farmer._id,
       purpose,
       amount,
       remainingBalance: amount,
-      interestRate,
+      interestRate: DEFAULT_INTEREST_RATE,
+      durationMonths,
       dueDate,
       status: "Pending"
     });

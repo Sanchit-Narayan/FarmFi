@@ -91,6 +91,25 @@ FarmFi is a comprehensive farming finance platform built with the MERN stack (Mo
    ```
    This starts the frontend on `http://localhost:5173` and the backend on `http://localhost:3001` together. The backend restarts on file changes. Open `http://localhost:5173` in your browser.
 
+6. **Load demo data (optional, recommended)**
+   ```bash
+   npm run seed
+   ```
+   This fills an empty database with an admin, farmers, lenders, wallets and loans at every stage. To wipe FarmFi data and start over, run `npm run seed -- --reset`.
+
+   All demo accounts use the password `demo1234`:
+
+   | Username | Role | What you'll see |
+   | --- | --- | --- |
+   | `admin` | Admin | Reviews KYC and loan requests |
+   | `ravi` | Farmer | KYC verified, one active and one completed loan |
+   | `meena` | Farmer | KYC verified, loans pending, approved and rejected |
+   | `arjun` | Farmer | KYC waiting for admin review |
+   | `priya` | Lender | Funded Ravi's loans |
+   | `vikram` | Lender | New lender with ₹5,00,000 to invest |
+
+   Admin accounts can't be created from the signup page. Use the seed script, or create one directly in the database.
+
 ### Other scripts
 
 | Command | What it does |
@@ -98,13 +117,14 @@ FarmFi is a comprehensive farming finance platform built with the MERN stack (Mo
 | `npm run dev:client` | Frontend only (Vite) |
 | `npm run dev:server` | Backend only, restarting on changes |
 | `npm start` | Backend only, without watching |
+| `npm run seed` | Load demo data into an empty database (`-- --reset` to wipe first) |
 | `npm run lint` | Run ESLint |
 | `npm run build` | Production build of the frontend into `dist/` |
 | `npm run preview` | Serve the production build locally |
 
 ## Usage
 
-1. **Sign Up/Login**: Create an account or log in as a Farmer, Lender, or Admin.
+1. **Sign Up/Login**: Sign up as a Farmer or Lender (this also creates your profile), or log in with a demo account. Admins are created by the seed script.
 2. **KYC Verification** (Farmers): Upload required documents for verification.
 3. **Apply for Loans** (Farmers): Fill out loan application forms.
 4. **Browse Loans** (Lenders): View and invest in loan opportunities.

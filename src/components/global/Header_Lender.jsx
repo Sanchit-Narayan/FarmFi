@@ -1,7 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import LogoutButton from './LogoutButton';
+import { useAuth } from '../../auth/authContext';
 
 export default function Header_Lender() {
+  const { user, profile } = useAuth();
+  const displayName = profile?.fullName || user?.username || 'Lender';
   const styles = {
     header: { backgroundColor: '#2c3e50', color: 'white', padding: '1rem 0', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' },
     content: { maxWidth: '1200px', margin: '0 auto', padding: '0 2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
@@ -10,7 +14,8 @@ export default function Header_Lender() {
     nav: { display: 'flex', gap: '2rem', alignItems: 'center' },
     navLink: { color: 'white', textDecoration: 'none', fontSize: '0.95rem' },
     kycBtn: { color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.9rem', fontWeight: '500', textDecoration: 'none' },
-    userMenu: { cursor: 'pointer', color: 'white' },
+    userMenu: { display: 'flex', alignItems: 'center', gap: '1rem', color: 'white' },
+    logoutBtn: { background: 'transparent', color: 'white', border: '1px solid rgba(255,255,255,0.6)', padding: '0.4rem 0.9rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.85rem' },
   };
 
   return (
@@ -25,11 +30,12 @@ export default function Header_Lender() {
           <Link to="/lender-dashboard" style={styles.kycBtn}>Dashboard</Link>
           <Link to="/browseLoans" style={styles.kycBtn}>Browse Loans</Link>
           <Link to="/investments" style={styles.kycBtn}>My Investments</Link>
-          <Link to="/kyc-verification" style={styles.kycBtn}>Analytics</Link>
+          <Link to="/my-wallets" style={styles.kycBtn}>Wallet</Link>
         </nav>
 
         <div style={styles.userMenu}>
-          <span>👤 Admin</span>
+          <span>👤 {displayName}</span>
+          <LogoutButton style={styles.logoutBtn} />
         </div>
       </div>
     </header>

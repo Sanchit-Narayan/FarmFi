@@ -1,92 +1,82 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import HomePage from "./components/pages/homePage";
-import LoginPage from "./components/pages/loginPage";
-import SignUpPage from "./components/pages/signUpPage";
-import FarmerLanding from "./components/pages/Farmer_LandingPage"; 
-import LenderLanding from "./components/pages/Lender_LandingPage"; 
-import AdminLanding from "./components/pages/Admin_LandingPage";
-import FarmerDashboard from "./components/pages/farmerDashboard"; // Add these imports
-import LenderDashboard from "./components/pages/lenderDashboard";
-import AdminPage from "./components/pages/AdminPage";
-import KYCVerificationPage from "./components/pages/KYCVerificationPage";
-import MyWallets from "./components/pages/MyWallets";
-import Dashboard from "./components/pages/Dashboard";
-import BrowseLoans from "./components/pages/browseLoans";
-import InvestmentPage from "./components/pages/investments";
-import Review from "./components/pages/kycReviews_Admin";
-import LoanRequests from "./components/pages/loanRequests";
-import LoanApplicationForm from "./components/pages/applyForLoans";
-import "./App.css";
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+
+import AuthProvider from './auth/AuthProvider';
+import ProtectedRoute from './auth/ProtectedRoute';
+
+// Public pages
+import HomePage from './components/pages/homePage';
+import LoginPage from './components/pages/loginPage';
+import SignUpPage from './components/pages/signUpPage';
+import FarmerLanding from './components/pages/Farmer_LandingPage';
+import LenderLanding from './components/pages/Lender_LandingPage';
+import AdminLanding from './components/pages/Admin_LandingPage';
+
+// Farmer pages
+import FarmerDashboard from './components/pages/farmerDashboard';
+import Dashboard from './components/pages/Dashboard';
+import KYCVerificationPage from './components/pages/KYCVerificationPage';
+import LoanApplicationForm from './components/pages/applyForLoans';
+
+// Lender pages
+import LenderDashboard from './components/pages/lenderDashboard';
+import BrowseLoans from './components/pages/browseLoans';
+import InvestmentPage from './components/pages/investments';
+
+// Shared (Farmer + Lender)
+import MyWallets from './components/pages/MyWallets';
+
+// Admin pages
+import AdminPage from './components/pages/AdminPage';
+import KycReviews from './components/pages/kycReviews_Admin';
+import LoanRequests from './components/pages/loanRequests';
+
+import './App.css';
+
+const only = (roles, element) => <ProtectedRoute roles={roles}>{element}</ProtectedRoute>;
+
+const FARMER = ['Farmer'];
+const LENDER = ['Lender'];
+const ADMIN = ['Admin'];
 
 function App() {
   return (
     <div className="App">
-      <Router>
-        <Routes>
-          {/* Home */}
-          <Route
-            path="/"
-            element={
-              <HomePage
-                onNavigateToLogin={() => (window.location.href = "/login")}
-                onNavigateToSignup={() => (window.location.href = "/signup")}
-              />
-            }
-          />
+      <AuthProvider>
+        <Router>
+          <Routes>
+            {/* Public */}
+            <Route path="/" element={<HomePage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignUpPage />} />
+            <Route path="/farmers" element={<FarmerLanding />} />
+            <Route path="/lenders" element={<LenderLanding />} />
+            <Route path="/admin" element={<AdminLanding />} />
 
-          {/* Farmer
+            {/* Farmer */}
+            <Route path="/farmer-dashboard" element={only(FARMER, <FarmerDashboard />)} />
+            <Route path="/dashboard" element={only(FARMER, <Dashboard />)} />
+            <Route path="/kyc-verification" element={only(FARMER, <KYCVerificationPage />)} />
+            <Route path="/apply-loan" element={only(FARMER, <LoanApplicationForm />)} />
 
-          <Route 
-            path="/farmers" 
-            element={
-              <FarmerDashboard
-                onNavigateToLogin={() => (window.location.href = "/login")}
-                onNavigateToSignup={() => (window.location.href = "/signup")}
-              />
-            }
-          />
+            {/* Lender */}
+            <Route path="/lender-dashboard" element={only(LENDER, <LenderDashboard />)} />
+            <Route path="/browseLoans" element={only(LENDER, <BrowseLoans />)} />
+            <Route path="/investments" element={only(LENDER, <InvestmentPage />)} />
 
-          {/* Lender */}
+            {/* Farmer + Lender */}
+            <Route path="/my-wallets" element={only(['Farmer', 'Lender'], <MyWallets />)} />
 
-          <Route 
-            path="/login" 
-            element={
-              <LoginPage/>
-            } /> 
+            {/* Admin */}
+            <Route path="/admin-dashboard" element={only(ADMIN, <AdminPage />)} />
+            <Route path="/kyc-reviews" element={only(ADMIN, <KycReviews />)} />
+            <Route path="/loan-requests" element={only(ADMIN, <LoanRequests />)} />
 
-            <Route 
-              path="/signup" 
-              element={
-                <SignUpPage/>
-            } /> 
-
-          <Route path="/kyc-verification" element={<KYCVerificationPage />} /> 
-          <Route path="/my-wallets" element={<MyWallets />} /> 
-          <Route path="/dashboard" element={<Dashboard />} /> 
-          {/* Auth */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignUpPage />} />
-
-          {/* Landing pages */}
-          <Route path="/farmers" element={<FarmerLanding />} />
-          <Route path="/lenders" element={<LenderLanding />} />
-          <Route path="/admin" element={<AdminLanding />} />
-          
-          {/* Dashboard pages */}
-          <Route path="/farmer-dashboard" element={<FarmerDashboard />} />
-          <Route path="/lender-dashboard" element={<LenderDashboard />} />
-          <Route path="/admin-dashboard" element={<AdminPage />} />
-
-          <Route path="/browseLoans" element={<BrowseLoans />} />
-          <Route path="/investments" element={<InvestmentPage />} />
-
-          <Route path="/kyc-reviews" element={<Review />} />
-          <Route path="/loan-requests" element={<LoanRequests />} />
-
-          <Route path="/apply-loan" element={<LoanApplicationForm />} />
-        </Routes>
-      </Router>
+            {/* Anything else */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Router>
+      </AuthProvider>
     </div>
   );
 }
