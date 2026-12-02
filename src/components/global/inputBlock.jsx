@@ -1,5 +1,5 @@
 import React from 'react';
-import './InputBlock.css';
+import './inputBlock.css';
 
 const InputBlock = ({ type, placeholder, value, onChange, className = '' }) => {
   return (

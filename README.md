@@ -53,49 +53,54 @@ FarmFi is a comprehensive farming finance platform built with the MERN stack (Mo
 ## Installation
 
 ### Prerequisites
-- Node.js (v14 or higher)
-- MongoDB (local or cloud instance, e.g., MongoDB Atlas)
+- Node.js 20 or newer
+- MongoDB, either running locally or a MongoDB Atlas cluster
 - Git
 
 ### Steps
 
-1. **Clone the Repository**:
+1. **Clone the repository**
    ```bash
    git clone https://github.com/Sanchit-Narayan/FarmFi.git
    cd FarmFi
    ```
 
-2. **Install Dependencies**:
+2. **Install dependencies**
    ```bash
    npm install
    ```
 
-3. **Set Up Environment Variables**:
-   Create a `.env` file in the root directory with the following:
+3. **Set up environment variables**
+   ```bash
+   cp .env.example .env
    ```
-   MONGO_URI=your_mongodb_connection_string
-   SESSION_SECRET=your_session_secret
-   PORT=5000
+   Then edit `.env`:
+   - `MONGO_URI`: your MongoDB connection string. The default points at a local MongoDB.
+   - `SESSION_SECRET`: a long random string. Generate one with
+     `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+   - `PORT`: the backend port. Keep it at `3001`, because the Vite dev server forwards `/api` there.
+   - `CLIENT_ORIGIN`: the frontend URL allowed by CORS. The default is `http://localhost:5173`.
+
+   `.env` is git-ignored. Never commit it.
+
+4. **Start MongoDB**, or make sure `MONGO_URI` points at your Atlas cluster.
+
+5. **Run the app**
+   ```bash
+   npm run dev
    ```
+   This starts the frontend on `http://localhost:5173` and the backend on `http://localhost:3001` together. The backend restarts on file changes. Open `http://localhost:5173` in your browser.
 
-4. **Start MongoDB**:
-   Ensure MongoDB is running locally or update `MONGO_URI` for a cloud instance.
+### Other scripts
 
-5. **Run the Application**:
-   - For development:
-     ```bash
-     npm run dev
-     ```
-     This starts the Vite dev server for the frontend and the Express server for the backend concurrently.
-
-   - For production build:
-     ```bash
-     npm run build
-     npm run preview
-     ```
-
-6. **Access the Application**:
-   Open your browser and navigate to `http://localhost:5173` (Vite default) for the frontend. The backend API runs on `http://localhost:5000`.
+| Command | What it does |
+| --- | --- |
+| `npm run dev:client` | Frontend only (Vite) |
+| `npm run dev:server` | Backend only, restarting on changes |
+| `npm start` | Backend only, without watching |
+| `npm run lint` | Run ESLint |
+| `npm run build` | Production build of the frontend into `dist/` |
+| `npm run preview` | Serve the production build locally |
 
 ## Usage
 

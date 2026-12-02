@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import Header_Lender from '../global/Header_Lender';
 
 // CSS Styles

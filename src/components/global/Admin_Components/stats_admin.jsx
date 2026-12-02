@@ -1,7 +1,7 @@
 import React from 'react';
 import './stats_admin.css';
 
-const StatsCard = ({ title, value, change, changeType, icon, iconBg }) => {
+const StatsCard = ({ title, value, icon, iconBg }) => {
   return (
     <div className="stat-card">
       <div className="stats-card-header">

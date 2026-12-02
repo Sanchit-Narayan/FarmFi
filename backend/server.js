@@ -25,15 +25,20 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 const MONGO_URI = process.env.MONGO_URI;
 
-/*
-|--------------------------------------------------------------------------
-| DEBUG
-|--------------------------------------------------------------------------
-*/
-console.log("==========");
-console.log("Mongo URI:");
-console.log(MONGO_URI);
-console.log("==========");
+const SESSION_SECRET = process.env.SESSION_SECRET;
+const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:5173";
+
+// Fail fast with a clear message instead of crashing later
+const missing = [];
+if (!MONGO_URI) missing.push("MONGO_URI");
+if (!SESSION_SECRET) missing.push("SESSION_SECRET");
+if (missing.length) {
+  console.error(
+    `❌ Missing environment variable(s): ${missing.join(", ")}. ` +
+      "Copy .env.example to .env and fill them in."
+  );
+  process.exit(1);
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -42,7 +47,7 @@ console.log("==========");
 */
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: CLIENT_ORIGIN,
     credentials: true
   })
 );
@@ -59,7 +64,7 @@ mongoose
   .then(() => {
 
     console.log(
-      "✅ MongoDB Atlas Connected"
+      "✅ MongoDB Connected"
     );
 
     console.log(
@@ -83,8 +88,7 @@ mongoose
 */
 app.use(
   session({
-    secret:
-      process.env.SESSION_SECRET,
+    secret: SESSION_SECRET,
 
     resave: false,
 
@@ -211,7 +215,7 @@ app.use(
     err,
     req,
     res,
-    next
+    _next // Express needs all four arguments to treat this as an error handler
   ) => {
 
     console.error(err);
