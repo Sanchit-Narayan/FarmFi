@@ -7,6 +7,7 @@ import Loan from "../models/Loan.js";
 import Payment from "../models/Payment.js";
 import Wallet from "../models/Wallet.js";
 import Transaction from "../models/Transaction.js";
+import { refreshOverdue } from "../services/repayments.js";
 
 const router = express.Router();
 
@@ -50,6 +51,8 @@ router.get(
         });
       }
 
+      await refreshOverdue();
+
       const [
         totalUsers,
         totalFarmers,
@@ -63,7 +66,8 @@ router.get(
         pendingKyc,
         approvedLoans,
         rejectedLoans,
-        disbursedRows
+        disbursedRows,
+        overdueRows
       ] = await Promise.all([
         User.countDocuments(),
         Farmer.countDocuments(),
@@ -96,6 +100,10 @@ router.get(
               }
             }
           }
+        ]),
+        Payment.aggregate([
+          { $match: { status: "Overdue" } },
+          { $group: { _id: null, count: { $sum: 1 }, amount: { $sum: "$amount" } } }
         ])
       ]);
 
@@ -122,7 +130,9 @@ router.get(
           approvedLoans,
           rejectedLoans,
           totalDisbursed: disbursedRows[0]?.disbursed || 0,
-          totalOutstanding: disbursedRows[0]?.outstanding || 0
+          totalOutstanding: disbursedRows[0]?.outstanding || 0,
+          overduePayments: overdueRows[0]?.count || 0,
+          overdueAmount: overdueRows[0]?.amount || 0
         }
       });
 

@@ -7,6 +7,7 @@ import Lender from "../models/Lender.js";
 import Payment from "../models/Payment.js";
 import { requireAdmin, requireAuth, requireRole } from "../middleware/auth.js";
 import { FundingError, fundLoan } from "../services/funding.js";
+import { RepaymentError, payNextInstallment, refreshOverdue, totalRepayableFor } from "../services/repayments.js";
 
 const router = express.Router();
 
@@ -20,7 +21,7 @@ router.param("id", (req, res, next, id) =>
 | LOAN LIFECYCLE
 |--------------------------------------------------------------------------
 | Pending  -> (admin approves)  -> Approved -> (lender funds) -> Active
-| Active   -> (fully repaid)    -> Completed
+| Active   -> (farmer pays every monthly installment) -> Completed
 | Pending | Approved -> (admin rejects) -> Rejected
 */
 
@@ -78,6 +79,7 @@ router.post("/", requireRole("Farmer"), async (req, res) => {
 
     const dueDate = new Date();
     dueDate.setMonth(dueDate.getMonth() + durationMonths);
+    const totalRepayable = totalRepayableFor({ amount, interestRate: DEFAULT_INTEREST_RATE, durationMonths });
 
     // Interest rate is set by the platform, never by the applicant
     const loan = await Loan.create({
@@ -85,7 +87,8 @@ router.post("/", requireRole("Farmer"), async (req, res) => {
       farmerId: farmer._id,
       purpose,
       amount,
-      remainingBalance: amount,
+      totalRepayable,
+      remainingBalance: totalRepayable,
       interestRate: DEFAULT_INTEREST_RATE,
       durationMonths,
       dueDate,
@@ -107,6 +110,7 @@ router.post("/", requireRole("Farmer"), async (req, res) => {
 */
 router.get("/my-loans", requireRole("Farmer"), async (req, res) => {
   try {
+    await refreshOverdue();
     const farmer = await Farmer.findOne({ userId: req.session.user.id });
     if (!farmer) return fail(res, 404, "Farmer profile not found");
 
@@ -116,9 +120,18 @@ router.get("/my-loans", requireRole("Farmer"), async (req, res) => {
       .lean();
 
     const nextPayments = await Payment.aggregate([
-      { $match: { loanId: { $in: loans.map((l) => l._id) }, status: "Pending" } },
+      { $match: { loanId: { $in: loans.map((l) => l._id) }, status: { $in: ["Pending", "Overdue"] } } },
       { $sort: { dueDate: 1 } },
-      { $group: { _id: "$loanId", amount: { $first: "$amount" }, dueDate: { $first: "$dueDate" } } }
+      {
+        $group: {
+          _id: "$loanId",
+          amount: { $first: "$amount" },
+          dueDate: { $first: "$dueDate" },
+          status: { $first: "$status" },
+          installmentNumber: { $first: "$installmentNumber" },
+          unpaidCount: { $sum: 1 }
+        }
+      }
     ]);
     const nextByLoan = new Map(nextPayments.map((p) => [String(p._id), p]));
 
@@ -157,6 +170,7 @@ router.get("/available", requireRole("Lender"), async (req, res) => {
 */
 router.get("/my-investments", requireRole("Lender"), async (req, res) => {
   try {
+    await refreshOverdue();
     const lender = await Lender.findOne({ userId: req.session.user.id });
     if (!lender) return fail(res, 404, "Lender profile not found");
 
@@ -166,18 +180,28 @@ router.get("/my-investments", requireRole("Lender"), async (req, res) => {
       .lean();
 
     const nextPayments = await Payment.aggregate([
-      { $match: { loanId: { $in: loans.map((l) => l._id) }, status: "Pending" } },
+      { $match: { loanId: { $in: loans.map((l) => l._id) }, status: { $in: ["Pending", "Overdue"] } } },
       { $sort: { dueDate: 1 } },
-      { $group: { _id: "$loanId", amount: { $first: "$amount" }, dueDate: { $first: "$dueDate" } } }
+      {
+        $group: {
+          _id: "$loanId",
+          amount: { $first: "$amount" },
+          dueDate: { $first: "$dueDate" },
+          status: { $first: "$status" },
+          installmentNumber: { $first: "$installmentNumber" },
+          unpaidCount: { $sum: 1 }
+        }
+      }
     ]);
     const nextByLoan = new Map(nextPayments.map((p) => [String(p._id), p]));
 
     const withProgress = loans.map((l) => {
-      const repaid = Math.max(0, (l.amount || 0) - (l.remainingBalance || 0));
+      const total = l.totalRepayable || l.amount || 0;
+      const repaid = Math.max(0, total - (l.remainingBalance ?? total));
       return {
         ...l,
         amountRepaid: repaid,
-        repaidPercent: l.amount ? Math.round((repaid / l.amount) * 100) : 0,
+        repaidPercent: total ? Math.round((repaid / total) * 100) : 0,
         nextPayment: nextByLoan.get(String(l._id)) || null
       };
     });
@@ -255,6 +279,7 @@ router.get("/:id", requireAuth, async (req, res) => {
         (loan.status === "Approved" || String(loan.lenderId?.userId) === String(id)));
     if (!allowed) return fail(res, 403, "Not allowed");
 
+    await refreshOverdue();
     const payments = await Payment.find({ loanId: loan._id }).sort({ dueDate: 1 });
     res.status(200).json({ success: true, loan, payments });
   } catch (error) {
@@ -341,38 +366,29 @@ router.post("/:id/fund", requireRole("Lender"), async (req, res) => {
 
 /*
 |--------------------------------------------------------------------------
-| RECORD REPAYMENT (Farmer, own loan)
+| PAY NEXT INSTALLMENT (Farmer, own loan)
 |--------------------------------------------------------------------------
-| PATCH /api/loans/:id/repay   { amountPaid }
-| Wallet-based repayments with lender payouts arrive in Phase 4.
+| POST /api/loans/:id/repay
+| Pays the earliest unpaid installment from the farmer's wallet to the
+| lender's wallet. The amount comes from the schedule, not the request.
 */
-router.patch("/:id/repay", requireRole("Farmer"), async (req, res) => {
+router.post("/:id/repay", requireRole("Farmer"), async (req, res) => {
   try {
-    const amountPaid = Number(req.body.amountPaid);
-    if (!Number.isFinite(amountPaid) || amountPaid <= 0) {
-      return fail(res, 400, "Repayment amount must be a positive number");
-    }
-
-    const farmer = await Farmer.findOne({ userId: req.session.user.id });
-    const loan = await Loan.findById(req.params.id);
-    if (!loan || !farmer || String(loan.farmerId) !== String(farmer._id)) {
-      return fail(res, 404, "Loan not found");
-    }
-    if (loan.status !== "Active") return fail(res, 409, "Only active loans can be repaid");
-
-    loan.remainingBalance = Math.max(0, loan.remainingBalance - amountPaid);
-    if (loan.remainingBalance === 0) {
-      loan.status = "Completed";
-      loan.repaymentStatus = "Paid";
-      loan.completedAt = new Date();
-      farmer.activeLoanCount = Math.max(0, farmer.activeLoanCount - 1);
-      await farmer.save();
-    }
-    await loan.save();
-
-    res.status(200).json({ success: true, message: "Repayment recorded", loan });
+    await refreshOverdue();
+    const result = await payNextInstallment({
+      loanId: req.params.id,
+      farmerUserId: req.session.user.id
+    });
+    res.status(200).json({
+      success: true,
+      message: result.completed
+        ? `Paid. Loan ${result.loan.loanId} is now fully repaid.`
+        : "Installment paid",
+      ...result
+    });
   } catch (error) {
-    serverError(res, "Failed to record repayment")(error);
+    if (error instanceof RepaymentError) return fail(res, error.status, error.message);
+    serverError(res, "Repayment failed")(error);
   }
 });
 

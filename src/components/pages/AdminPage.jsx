@@ -12,6 +12,7 @@ const AdminPage = () => {
   const [dashboard, setDashboard] = useState(null);
   const [pendingKyc, setPendingKyc] = useState([]);
   const [recentLoans, setRecentLoans] = useState([]);
+  const [payments, setPayments] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -19,11 +20,13 @@ const AdminPage = () => {
       api.get('/dashboard/admin'),
       api.get('/kyc/reviews', { params: { status: 'Pending' } }),
       api.get('/loans'),
+      api.get('/payments'),
     ])
-      .then(([dash, kyc, loans]) => {
+      .then(([dash, kyc, loans, pays]) => {
         setDashboard(dash.data.dashboard);
         setPendingKyc(kyc.data.reviews);
         setRecentLoans(loans.data.loans);
+        setPayments(pays.data.payments);
       })
       .catch((err) => setError(errorMessage(err, 'Could not load the admin dashboard.')));
   }, []);
@@ -41,7 +44,7 @@ const AdminPage = () => {
         <Stats_admin dashboard={dashboard} />
         <KYC_admin reviews={pendingKyc} />
         <Loan_admin loans={recentLoans} />
-        <Payment_admin />
+        <Payment_admin payments={payments} />
       </div>
     </div>
   );

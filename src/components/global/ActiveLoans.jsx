@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { errorMessage } from '../../api/client';
 
 const STAGE_TEXT = {
   Pending: 'Waiting for admin review',
@@ -10,8 +11,78 @@ const STAGE_TEXT = {
   Rejected: 'Not approved',
 };
 
+const inr = (amount) =>
+  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(
+    amount || 0
+  );
+
+const shortDate = (date) =>
+  new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+// Pay the next installment of an active loan from the wallet
+const RepayBox = ({ loan, walletBalance, onPay }) => {
+  const [confirming, setConfirming] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [message, setMessage] = useState(null);
+  const next = loan.nextPayment;
+
+  if (!next) return null;
+
+  const shortBy = Math.max(0, next.amount - (walletBalance || 0));
+
+  const pay = async () => {
+    setPaying(true);
+    setMessage(null);
+    try {
+      const result = await onPay(loan);
+      setMessage({ type: 'success', text: result?.message || 'Installment paid' });
+      setConfirming(false);
+    } catch (err) {
+      setMessage({ type: 'error', text: errorMessage(err, 'Payment failed. Try again.') });
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  return (
+    <div className="repay-box">
+      {message && (
+        <p className={`repay-message ${message.type}`} role={message.type === 'error' ? 'alert' : 'status'}>
+          {message.text}
+        </p>
+      )}
+      {shortBy > 0 ? (
+        <>
+          <p className="repay-note">
+            Your wallet has {inr(walletBalance)}. Add {inr(shortBy)} more to pay this installment.
+          </p>
+          <Link to="/my-wallets" className="make-payment-btn">Add money to wallet</Link>
+        </>
+      ) : confirming ? (
+        <>
+          <p className="repay-note">
+            Pay {inr(next.amount)} from your wallet to {loan.lenderId?.fullName || 'your lender'}?
+          </p>
+          <div className="repay-actions">
+            <button className="make-payment-btn" onClick={pay} disabled={paying}>
+              {paying ? 'Paying…' : 'Confirm payment'}
+            </button>
+            <button className="repay-cancel" onClick={() => setConfirming(false)} disabled={paying}>
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : (
+        <button className="make-payment-btn" onClick={() => setConfirming(true)}>
+          Pay installment {next.installmentNumber ? `#${next.installmentNumber} ` : ''}({inr(next.amount)})
+        </button>
+      )}
+    </div>
+  );
+};
+
 // Farmer's loans (all statuses). Data comes from the farmer dashboard page.
-const ActiveLoans = ({ loans = [], loading, error, onRetry }) => {
+const ActiveLoans = ({ loans = [], loading, error, onRetry, walletBalance = 0, onPay }) => {
   const formatCurrency = (amount) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -100,7 +171,7 @@ const ActiveLoans = ({ loans = [], loading, error, onRetry }) => {
       <h2 className="section-title">My Loans</h2>
       <div className="loans-grid">
         {loans.map((loan) => {
-          const progress = calculateProgress(loan.amount, loan.remainingBalance);
+          const progress = calculateProgress(loan.totalRepayable || loan.amount, loan.remainingBalance);
           
           return (
             <div key={loan._id} className="loan-card">
@@ -124,16 +195,24 @@ const ActiveLoans = ({ loans = [], loading, error, onRetry }) => {
                   <span className="label">Amount:</span>
                   <span className="value">{formatCurrency(loan.amount)}</span>
                 </div>
-                <div className="loan-detail">
-                  <span className="label">Remaining:</span>
-                  <span className="value">{formatCurrency(loan.remainingBalance)}</span>
-                </div>
+                {loan.totalRepayable > 0 && (
+                  <div className="loan-detail">
+                    <span className="label">Total to repay:</span>
+                    <span className="value">{formatCurrency(loan.totalRepayable)}</span>
+                  </div>
+                )}
+                {['Active', 'Completed'].includes(loan.status) && (
+                  <div className="loan-detail">
+                    <span className="label">Still owed:</span>
+                    <span className="value">{formatCurrency(loan.remainingBalance)}</span>
+                  </div>
+                )}
                 <div className="loan-detail">
                   <span className="label">Interest:</span>
                   <span className="value">{loan.interestRate}% p.a.</span>
                 </div>
                 <div className="loan-detail">
-                  <span className="label">Due Date:</span>
+                  <span className="label">Final due date:</span>
                   <span className="value">{formatDate(loan.dueDate)}</span>
                 </div>
                 {loan.lenderId?.fullName && (
@@ -144,15 +223,22 @@ const ActiveLoans = ({ loans = [], loading, error, onRetry }) => {
                 )}
                 {loan.nextPayment && (
                   <div className="loan-detail">
-                    <span className="label">Next payment:</span>
-                    <span className="value">
-                      {formatCurrency(loan.nextPayment.amount)} on {formatDate(loan.nextPayment.dueDate)}
+                    <span className="label">Next installment:</span>
+                    <span className={`value ${loan.nextPayment.status === 'Overdue' ? 'overdue-text' : ''}`}>
+                      {formatCurrency(loan.nextPayment.amount)} {loan.nextPayment.status === 'Overdue' ? 'was due' : 'due'}{' '}
+                      {shortDate(loan.nextPayment.dueDate)}
+                      {loan.nextPayment.unpaidCount > 1 && ` (${loan.nextPayment.unpaidCount} left)`}
                     </span>
                   </div>
                 )}
               </div>
 
               <p className="loan-stage">{STAGE_TEXT[loan.status]}</p>
+              {loan.status === 'Active' && loan.repaymentStatus === 'Overdue' && (
+                <p className="loan-stage overdue-banner" role="alert">
+                  ⚠️ An installment is overdue. Pay it now to keep your record clean.
+                </p>
+              )}
               {loan.status === 'Rejected' && loan.rejectionReason && (
                 <p className="loan-stage rejected">Reason: {loan.rejectionReason}</p>
               )}
@@ -169,8 +255,8 @@ const ActiveLoans = ({ loans = [], loading, error, onRetry }) => {
               </div>
               )}
               
-              {loan.status === 'Active' && (
-                <Link to="/my-wallets" className="make-payment-btn">Make Payment</Link>
+              {loan.status === 'Active' && onPay && (
+                <RepayBox loan={loan} walletBalance={walletBalance} onPay={onPay} />
               )}
             </div>
           );
@@ -198,6 +284,66 @@ const ActiveLoans = ({ loans = [], loading, error, onRetry }) => {
           text-decoration: none;
         }
 
+        .make-payment-btn:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        .repay-box {
+          margin-top: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .repay-note {
+          font-size: 14px;
+          color: #374151;
+          margin: 0;
+        }
+
+        .repay-actions {
+          display: flex;
+          gap: 10px;
+        }
+
+        .repay-cancel {
+          padding: 12px 18px;
+          border-radius: 10px;
+          border: 1px solid #d1d5db;
+          background: #fff;
+          cursor: pointer;
+          font-weight: 600;
+        }
+
+        .repay-message {
+          margin: 0;
+          padding: 10px 12px;
+          border-radius: 8px;
+          font-size: 14px;
+        }
+
+        .repay-message.success {
+          background: #ecfdf5;
+          color: #047857;
+        }
+
+        .repay-message.error {
+          background: #fef2f2;
+          color: #b91c1c;
+        }
+
+        .overdue-text {
+          color: #dc2626 !important;
+        }
+
+        .loan-stage.overdue-banner {
+          background: #fef2f2;
+          color: #b91c1c;
+          padding: 8px 12px;
+          border-radius: 8px;
+        }
+
         .section-title {
           font-size: 24px;
           font-weight: 700;
@@ -207,7 +353,7 @@ const ActiveLoans = ({ loans = [], loading, error, onRetry }) => {
 
         .loans-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
           gap: 24px;
           align-items: stretch;
         }
@@ -491,7 +637,7 @@ const ActiveLoans = ({ loans = [], loading, error, onRetry }) => {
 
         @media (min-width: 1201px) {
           .loans-grid {
-            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
             max-width: 1400px;
           }
         }

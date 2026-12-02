@@ -2,528 +2,140 @@ import express from "express";
 
 import Wallet from "../models/Wallet.js";
 import Transaction from "../models/Transaction.js";
+import { requireAdmin, requireAuth, requireRole } from "../middleware/auth.js";
+import { credit, debitIfEnough, getOrCreateWallet } from "../services/wallets.js";
 
 const router = express.Router();
 
 /*
 |--------------------------------------------------------------------------
-| AUTH MIDDLEWARE
+| WALLETS
 |--------------------------------------------------------------------------
+| Every farmer and lender has one INR wallet. Money enters with a deposit,
+| moves between wallets when loans are funded and repaid, and leaves with
+| a withdrawal. Deposits and withdrawals are simulated: no real bank or
+| UPI transfer happens in this working model.
 */
-const requireAuth = (req, res, next) => {
-    if (!req.session.user) {
-        return res.status(401).json({
-            success: false,
-            message: "Please login first"
-        });
-    }
 
-    next();
+// Largest single deposit or withdrawal, to keep demo numbers sensible
+const MAX_TRANSFER = 1000000;
+const METHODS = ["UPI", "Bank Transfer", "Debit Card"];
+
+const fail = (res, status, message) =>
+  res.status(status).json({ success: false, message });
+
+const serverError = (res, message) => (error) => {
+  console.error(error);
+  fail(res, 500, message);
 };
 
-/*
-|--------------------------------------------------------------------------
-| ADMIN MIDDLEWARE
-|--------------------------------------------------------------------------
-*/
-const requireAdmin = (req, res, next) => {
-    if (req.session.user.role !== "Admin") {
-        return res.status(403).json({
-            success: false,
-            message: "Admin access required"
-        });
-    }
-
-    next();
+/** Validates { amount, method } from a deposit or withdrawal request. */
+const readTransfer = (body = {}) => {
+  const amount = Math.round(Number(body.amount) * 100) / 100;
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { error: "Enter an amount greater than zero" };
+  }
+  if (amount > MAX_TRANSFER) {
+    return { error: "The most you can move at once is ₹10,00,000" };
+  }
+  const method = METHODS.includes(body.method) ? body.method : "UPI";
+  return { amount, method };
 };
 
-/*
-|--------------------------------------------------------------------------
-| CREATE WALLET
-|--------------------------------------------------------------------------
-| POST /api/wallet/create
-*/
-router.post(
-    "/create",
-    requireAuth,
-    async (req, res) => {
-        try {
-
-            const existingWallet =
-                await Wallet.findOne({
-                    userId:
-                        req.session.user.id
-                });
-
-            if (existingWallet) {
-                return res.status(400).json({
-                    success: false,
-                    message:
-                        "Wallet already exists"
-                });
-            }
-
-            const wallet =
-                await Wallet.create({
-                    userId:
-                        req.session.user.id,
-                    balance: 0
-                });
-
-            res.status(201).json({
-                success: true,
-                message:
-                    "Wallet created successfully",
-                wallet
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Failed to create wallet"
-            });
-        }
-    }
-);
+const recordTransfer = (req, wallet, type, amount, method) =>
+  Transaction.create({
+    userId: req.session.user.id,
+    walletId: wallet._id,
+    type,
+    amount,
+    status: "Success",
+    paymentMethod: method,
+    transactionRef: `${type === "Deposit" ? "DEP" : "WDL"}-${Date.now()}`,
+    note: type === "Deposit" ? `Added via ${method}` : `Withdrawn to ${method}`
+  });
 
 /*
 |--------------------------------------------------------------------------
-| GET MY WALLET
+| MY WALLET
 |--------------------------------------------------------------------------
 | GET /api/wallet/me
+| The wallet (created on first use) plus its recent transactions.
 */
-router.get(
-    "/me",
-    requireAuth,
-    async (req, res) => {
-        try {
+router.get("/me", requireRole("Farmer", "Lender"), async (req, res) => {
+  try {
+    const wallet = await getOrCreateWallet(req.session.user.id);
+    const transactions = await Transaction.find({ userId: req.session.user.id })
+      .populate("loanId", "loanId")
+      .sort({ date: -1, createdAt: -1 })
+      .limit(100);
 
-            const wallet =
-                await Wallet.findOne({
-                    userId:
-                        req.session.user.id
-                });
-
-            if (!wallet) {
-                return res.status(404).json({
-                    success: false,
-                    message:
-                        "Wallet not found"
-                });
-            }
-
-            res.status(200).json({
-                success: true,
-                wallet
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Failed to fetch wallet"
-            });
-        }
-    }
-);
+    res.status(200).json({ success: true, wallet, transactions, methods: METHODS });
+  } catch (error) {
+    serverError(res, "Failed to fetch wallet")(error);
+  }
+});
 
 /*
 |--------------------------------------------------------------------------
-| DEPOSIT MONEY
+| DEPOSIT
 |--------------------------------------------------------------------------
-| POST /api/wallet/deposit
+| POST /api/wallet/deposit   { amount, method }
 */
-router.post(
-    "/deposit",
-    requireAuth,
-    async (req, res) => {
-        try {
+router.post("/deposit", requireRole("Farmer", "Lender"), async (req, res) => {
+  try {
+    const { amount, method, error } = readTransfer(req.body);
+    if (error) return fail(res, 400, error);
 
-            const {
-                amount,
-                paymentMethod,
-                note
-            } = req.body;
+    const wallet = await credit(req.session.user.id, amount);
+    await recordTransfer(req, wallet, "Deposit", amount, method);
 
-            if (
-                !amount ||
-                amount <= 0
-            ) {
-                return res.status(400).json({
-                    success: false,
-                    message:
-                        "Valid amount required"
-                });
-            }
-
-            const wallet =
-                await Wallet.findOne({
-                    userId:
-                        req.session.user.id
-                });
-
-            if (!wallet) {
-                return res.status(404).json({
-                    success: false,
-                    message:
-                        "Wallet not found"
-                });
-            }
-
-            wallet.balance +=
-                Number(amount);
-
-            await wallet.save();
-
-            await Transaction.create({
-                userId:
-                    req.session.user.id,
-                walletId:
-                    wallet._id,
-                type: "Deposit",
-                amount,
-                status: "Success",
-                paymentMethod,
-                note,
-                transactionRef:
-                    `DEP-${Date.now()}`
-            });
-
-            res.status(200).json({
-                success: true,
-                message:
-                    "Amount deposited successfully",
-                balance:
-                    wallet.balance
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Deposit failed"
-            });
-        }
-    }
-);
+    res.status(200).json({ success: true, message: "Money added to your wallet", wallet });
+  } catch (error) {
+    serverError(res, "Deposit failed")(error);
+  }
+});
 
 /*
 |--------------------------------------------------------------------------
-| WITHDRAW MONEY
+| WITHDRAW
 |--------------------------------------------------------------------------
-| POST /api/wallet/withdraw
+| POST /api/wallet/withdraw   { amount, method }
+| Atomic: only succeeds if the balance covers the amount.
 */
-router.post(
-    "/withdraw",
-    requireAuth,
-    async (req, res) => {
-        try {
+router.post("/withdraw", requireRole("Farmer", "Lender"), async (req, res) => {
+  try {
+    const { amount, method, error } = readTransfer(req.body);
+    if (error) return fail(res, 400, error);
 
-            const {
-                amount,
-                paymentMethod,
-                note
-            } = req.body;
+    await getOrCreateWallet(req.session.user.id);
+    const wallet = await debitIfEnough(req.session.user.id, amount);
+    if (!wallet) return fail(res, 400, "Your wallet balance is too low for this withdrawal");
 
-            const wallet =
-                await Wallet.findOne({
-                    userId:
-                        req.session.user.id
-                });
+    await recordTransfer(req, wallet, "Withdrawal", amount, method);
 
-            if (!wallet) {
-                return res.status(404).json({
-                    success: false,
-                    message:
-                        "Wallet not found"
-                });
-            }
-
-            if (
-                amount >
-                wallet.balance
-            ) {
-                return res.status(400).json({
-                    success: false,
-                    message:
-                        "Insufficient balance"
-                });
-            }
-
-            wallet.balance -=
-                Number(amount);
-
-            await wallet.save();
-
-            await Transaction.create({
-                userId:
-                    req.session.user.id,
-                walletId:
-                    wallet._id,
-                type: "Withdrawal",
-                amount,
-                status: "Success",
-                paymentMethod,
-                note,
-                transactionRef:
-                    `WDL-${Date.now()}`
-            });
-
-            res.status(200).json({
-                success: true,
-                message:
-                    "Withdrawal successful",
-                balance:
-                    wallet.balance
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Withdrawal failed"
-            });
-        }
-    }
-);
+    res.status(200).json({ success: true, message: "Withdrawal successful", wallet });
+  } catch (error) {
+    serverError(res, "Withdrawal failed")(error);
+  }
+});
 
 /*
 |--------------------------------------------------------------------------
-| TRANSACTION HISTORY
-|--------------------------------------------------------------------------
-| GET /api/wallet/transactions
-*/
-router.get(
-    "/transactions",
-    requireAuth,
-    async (req, res) => {
-        try {
-
-            const transactions =
-                await Transaction.find({
-                    userId:
-                        req.session.user.id
-                })
-                    .sort({
-                        createdAt: -1
-                    });
-
-            res.status(200).json({
-                success: true,
-                count:
-                    transactions.length,
-                transactions
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Failed to fetch transactions"
-            });
-        }
-    }
-);
-
-/*
-|--------------------------------------------------------------------------
-| GET ALL WALLETS
+| ALL WALLETS (Admin)
 |--------------------------------------------------------------------------
 | GET /api/wallet
-|--------------------------------------------------------------------------
-| Admin Only
 */
-router.get(
-    "/",
-    requireAuth,
-    requireAdmin,
-    async (req, res) => {
-        try {
+router.get("/", requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const wallets = await Wallet.find()
+      .populate("userId", "username email role")
+      .sort({ balance: -1 });
+    const totalBalance = wallets.reduce((sum, w) => sum + (w.balance || 0), 0);
 
-            const wallets =
-                await Wallet.find()
-                    .populate(
-                        "userId",
-                        "username email role"
-                    );
-
-            res.status(200).json({
-                success: true,
-                count:
-                    wallets.length,
-                wallets
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Failed to fetch wallets"
-            });
-        }
-    }
-);
-
-/*
-|--------------------------------------------------------------------------
-| GET WALLET BY ID
-|--------------------------------------------------------------------------
-| GET /api/wallet/:id
-|--------------------------------------------------------------------------
-*/
-router.get(
-    "/:id",
-    requireAuth,
-    async (req, res) => {
-        try {
-
-            const wallet =
-                await Wallet.findById(
-                    req.params.id
-                );
-
-            if (!wallet) {
-                return res.status(404).json({
-                    success: false,
-                    message:
-                        "Wallet not found"
-                });
-            }
-
-            res.status(200).json({
-                success: true,
-                wallet
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Failed to fetch wallet"
-            });
-        }
-    }
-);
-
-/*
-|--------------------------------------------------------------------------
-| DEACTIVATE WALLET
-|--------------------------------------------------------------------------
-| PATCH /api/wallet/:id/deactivate
-|--------------------------------------------------------------------------
-| Admin Only
-*/
-router.patch(
-    "/:id/deactivate",
-    requireAuth,
-    requireAdmin,
-    async (req, res) => {
-        try {
-
-            const wallet =
-                await Wallet.findById(
-                    req.params.id
-                );
-
-            if (!wallet) {
-                return res.status(404).json({
-                    success: false,
-                    message:
-                        "Wallet not found"
-                });
-            }
-
-            wallet.isActive =
-                false;
-
-            await wallet.save();
-
-            res.status(200).json({
-                success: true,
-                message:
-                    "Wallet deactivated"
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Failed to deactivate wallet"
-            });
-        }
-    }
-);
-
-/*
-|--------------------------------------------------------------------------
-| DELETE WALLET
-|--------------------------------------------------------------------------
-| DELETE /api/wallet/:id
-|--------------------------------------------------------------------------
-| Admin Only
-*/
-router.delete(
-    "/:id",
-    requireAuth,
-    requireAdmin,
-    async (req, res) => {
-        try {
-
-            const wallet =
-                await Wallet.findByIdAndDelete(
-                    req.params.id
-                );
-
-            if (!wallet) {
-                return res.status(404).json({
-                    success: false,
-                    message:
-                        "Wallet not found"
-                });
-            }
-
-            res.status(200).json({
-                success: true,
-                message:
-                    "Wallet deleted successfully"
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Failed to delete wallet"
-            });
-        }
-    }
-);
+    res.status(200).json({ success: true, count: wallets.length, totalBalance, wallets });
+  } catch (error) {
+    serverError(res, "Failed to fetch wallets")(error);
+  }
+});
 
 export default router;

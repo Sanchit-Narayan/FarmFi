@@ -5,6 +5,8 @@ import session from "express-session";
 import MongoStore from "connect-mongo";
 import dotenv from "dotenv";
 import Farmer from "./models/Farmer.js";
+import Payment from "./models/Payment.js";
+import { refreshOverdue } from "./services/repayments.js";
 
 // Routes
 import authRoutes from "./routes/authRoutes.js";
@@ -85,6 +87,17 @@ mongoose
         }
       })
       .catch((err) => console.error("KYC status cleanup failed:", err.message));
+
+    // Installments paid before Phase 4 were stored as "Success"
+    Payment.updateMany({ status: "Success" }, { $set: { status: "Paid" } }).catch((err) =>
+      console.error("Payment status cleanup failed:", err.message)
+    );
+
+    // Flag installments that have gone past their due date, now and hourly
+    const flagOverdue = () =>
+      refreshOverdue().catch((err) => console.error("Overdue check failed:", err.message));
+    flagOverdue();
+    setInterval(flagOverdue, 60 * 60 * 1000).unref();
   })
   .catch((err) => {
 

@@ -30,6 +30,7 @@ import MyWallets from './components/pages/MyWallets';
 import AdminPage from './components/pages/AdminPage';
 import KycReviews from './components/pages/kycReviews_Admin';
 import LoanRequests from './components/pages/loanRequests';
+import PaymentsAdmin from './components/pages/paymentsAdmin';
 
 import './App.css';
 
@@ -72,6 +73,7 @@ function App() {
             <Route path="/admin-dashboard" element={only(ADMIN, <AdminPage />)} />
             <Route path="/kyc-reviews" element={only(ADMIN, <KycReviews />)} />
             <Route path="/loan-requests" element={only(ADMIN, <LoanRequests />)} />
+            <Route path="/payments-admin" element={only(ADMIN, <PaymentsAdmin />)} />
 
             {/* Anything else */}
             <Route path="*" element={<Navigate to="/" replace />} />

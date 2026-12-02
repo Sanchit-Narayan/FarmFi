@@ -52,6 +52,7 @@ const Stats = ({ dashboard }) => {
     { title: 'Loans to Review', value: d.pendingLoans ?? '–', icon: '📋', iconBg: '#fef3c7' },
     { title: 'Awaiting Funding', value: d.approvedLoans ?? '–', icon: '⏳', iconBg: '#dbeafe' },
     { title: 'Outstanding', value: formatINR(d.totalOutstanding), icon: '📈', iconBg: '#dcfce7' },
+    { title: 'Overdue', value: d.overduePayments ? `${formatINR(d.overdueAmount)} (${d.overduePayments})` : '₹0', icon: '🚨', iconBg: '#fee2e2' },
   ];
 
   return (

@@ -1,58 +1,42 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import TransactionTable from '../TransactionTable/TransactionTable';
 import './TransactionHistory.css';
 
-const TransactionHistory = () => {
-  const [activeTab, setActiveTab] = useState('all');
-  const [currentPage, setCurrentPage] = useState(1);
+const PAGE_SIZE = 10;
 
-  const transactions = [
-    {
-      id: 'TXD2456579',
-      dateTime: 'May 16, 2023 • 10:24 AM',
-      type: 'Deposit',
-      description: 'Bank Transfer',
-      amount: 8000.00,
-      currency: '₹',
-      status: 'Completed'
-    },
-    {
-      id: 'TXD2456577',
-      dateTime: 'May 16, 2023 • 3:45 PM',
-      type: 'Withdrawal',
-      description: 'UPI Transfer',
-      amount: -2500.00,
-      currency: '₹',
-      status: 'Completed'
-    },
-    {
-      id: 'TXD2456575',
-      dateTime: 'May 16, 2023 • 8:19 AM',
-      type: 'Transfer',
-      description: 'To Loan Wallet',
-      amount: 3000.00,
-      currency: '₹',
-      status: 'Completed'
-    },
-    {
-      id: 'TXD2456573',
-      dateTime: 'May 8, 2023 • 4:30 PM',
-      type: 'Deposit',
-      description: 'Bank Transfer',
-      amount: 10000.00,
-      currency: '₹',
-      status: 'Completed'
-    },
-    {
-      id: 'TXD2456574',
-      dateTime: 'May 5, 2023 • 11:18 AM',
-      type: 'Pending',
-      description: 'UPI Transfer',
-      amount: 1500.00,
-      currency: '₹',
-      status: 'Pending'
-    }
-  ];
+const TABS = [
+  { key: 'all', label: 'All', types: null },
+  { key: 'wallet', label: 'Deposits & withdrawals', types: ['Deposit', 'Withdrawal'] },
+  { key: 'loans', label: 'Loans', types: ['Investment', 'Disbursement'] },
+  { key: 'repayments', label: 'Repayments', types: ['Repayment', 'Repayment Received'] },
+];
+
+const TransactionHistory = ({ transactions = [], loading }) => {
+  const [activeTab, setActiveTab] = useState('all');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+
+  const filtered = useMemo(() => {
+    const types = TABS.find((t) => t.key === activeTab)?.types;
+    const q = search.trim().toLowerCase();
+    return transactions.filter(
+      (tx) =>
+        (!types || types.includes(tx.type)) &&
+        (!q ||
+          [tx.type, tx.note, tx.transactionRef, tx.loanId?.loanId]
+            .filter(Boolean)
+            .some((v) => v.toLowerCase().includes(q)))
+    );
+  }, [transactions, activeTab, search]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const current = Math.min(page, pages);
+  const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
+  const pickTab = (key) => {
+    setActiveTab(key);
+    setPage(1);
+  };
 
   return (
     <div className="transaction-history">
@@ -60,71 +44,61 @@ const TransactionHistory = () => {
         <h2 className="transaction-title">Transaction History</h2>
         <div className="transaction-controls">
           <div className="search-container">
-            <input 
-              type="text" 
-              placeholder="Search transactions..." 
+            <input
+              type="search"
+              placeholder="Search transactions…"
+              aria-label="Search transactions"
               className="search-input"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
             />
           </div>
-          <button className="filter-button">
-            <span>🔽</span> Filter
-          </button>
-          <button className="export-button">
-            <span>📥</span> Export
-          </button>
         </div>
       </div>
 
-      <div className="transaction-tabs">
-        <button 
-          className={`tab ${activeTab === 'all' ? 'active' : ''}`}
-          onClick={() => setActiveTab('all')}
-        >
-          All Transactions
-        </button>
-        <button 
-          className={`tab ${activeTab === 'deposits' ? 'active' : ''}`}
-          onClick={() => setActiveTab('deposits')}
-        >
-          Deposits
-        </button>
-        <button 
-          className={`tab ${activeTab === 'withdrawals' ? 'active' : ''}`}
-          onClick={() => setActiveTab('withdrawals')}
-        >
-          Withdrawals
-        </button>
-        <button 
-          className={`tab ${activeTab === 'transfers' ? 'active' : ''}`}
-          onClick={() => setActiveTab('transfers')}
-        >
-          Transfers
-        </button>
+      <div className="transaction-tabs" role="tablist">
+        {TABS.map((tab) => (
+          <button
+            key={tab.key}
+            role="tab"
+            aria-selected={activeTab === tab.key}
+            className={`tab ${activeTab === tab.key ? 'active' : ''}`}
+            onClick={() => pickTab(tab.key)}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
-      <TransactionTable transactions={transactions} />
+      {loading ? (
+        <p className="transaction-empty">Loading transactions…</p>
+      ) : visible.length === 0 ? (
+        <p className="transaction-empty">
+          {transactions.length === 0 ? 'No transactions yet. Add money to get started.' : 'No transactions match.'}
+        </p>
+      ) : (
+        <TransactionTable transactions={visible} />
+      )}
 
-      <div className="pagination">
-        <span className="pagination-info">Showing 5 of 34 transactions</span>
-        <div className="pagination-controls">
-          <button 
-            className="pagination-button"
-            onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-            disabled={currentPage === 1}
-          >
-            Previous
-          </button>
-          <button className="pagination-button active">1</button>
-          <button className="pagination-button">2</button>
-          <button className="pagination-button">3</button>
-          <button 
-            className="pagination-button"
-            onClick={() => setCurrentPage(currentPage + 1)}
-          >
-            Next
-          </button>
+      {filtered.length > PAGE_SIZE && (
+        <div className="pagination">
+          <span className="pagination-info">
+            Showing {(current - 1) * PAGE_SIZE + 1}–{Math.min(current * PAGE_SIZE, filtered.length)} of{' '}
+            {filtered.length}
+          </span>
+          <div className="pagination-controls">
+            <button className="pagination-button" onClick={() => setPage(current - 1)} disabled={current === 1}>
+              Previous
+            </button>
+            <button className="pagination-button" onClick={() => setPage(current + 1)} disabled={current === pages}>
+              Next
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

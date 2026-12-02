@@ -1,483 +1,121 @@
 import express from "express";
 
 import Payment from "../models/Payment.js";
-import Loan from "../models/Loan.js";
 import Farmer from "../models/Farmer.js";
+import { requireAdmin, requireRole } from "../middleware/auth.js";
+import { refreshOverdue } from "../services/repayments.js";
 
 const router = express.Router();
 
 /*
 |--------------------------------------------------------------------------
-| AUTH MIDDLEWARE
+| PAYMENTS (repayment installments)
 |--------------------------------------------------------------------------
+| Installments are created when a loan is funded and paid with
+| POST /api/loans/:id/repay. These routes only read them.
+| Status: Pending -> Overdue (past due) -> Paid
 */
-const requireAuth = (req, res, next) => {
-    if (!req.session.user) {
-        return res.status(401).json({
-            success: false,
-            message: "Please login first"
-        });
-    }
 
-    next();
+const fail = (res, status, message) =>
+  res.status(status).json({ success: false, message });
+
+const serverError = (res, message) => (error) => {
+  console.error(error);
+  fail(res, 500, message);
 };
 
-/*
-|--------------------------------------------------------------------------
-| ADMIN MIDDLEWARE
-|--------------------------------------------------------------------------
-*/
-const requireAdmin = (req, res, next) => {
-    if (req.session.user.role !== "Admin") {
-        return res.status(403).json({
-            success: false,
-            message: "Admin access required"
-        });
-    }
-
-    next();
-};
+const STATUSES = ["Pending", "Overdue", "Paid"];
 
 /*
 |--------------------------------------------------------------------------
-| CREATE PAYMENT
-|--------------------------------------------------------------------------
-| POST /api/payments
-|--------------------------------------------------------------------------
-*/
-router.post("/", requireAuth, async (req, res) => {
-    try {
-
-        const {
-            loanId,
-            amount,
-            paymentMethod,
-            transactionId,
-            receipt
-        } = req.body;
-
-        const farmer = await Farmer.findOne({
-            userId: req.session.user.id
-        });
-
-        if (!farmer) {
-            return res.status(404).json({
-                success: false,
-                message: "Farmer profile not found"
-            });
-        }
-
-        const loan = await Loan.findById(loanId);
-
-        if (!loan) {
-            return res.status(404).json({
-                success: false,
-                message: "Loan not found"
-            });
-        }
-
-        const payment = await Payment.create({
-            loanId,
-            farmerId: farmer._id,
-            amount,
-            paymentMethod,
-            transactionId,
-            receipt,
-            status: "Pending"
-        });
-
-        res.status(201).json({
-            success: true,
-            message: "Payment submitted successfully",
-            payment
-        });
-
-    } catch (error) {
-
-        console.error(error);
-
-        res.status(500).json({
-            success: false,
-            message: "Failed to create payment"
-        });
-    }
-});
-
-/*
-|--------------------------------------------------------------------------
-| GET MY PAYMENTS
+| MY INSTALLMENTS (Farmer)
 |--------------------------------------------------------------------------
 | GET /api/payments/my-payments
-|--------------------------------------------------------------------------
 */
-router.get(
-    "/my-payments",
-    requireAuth,
-    async (req, res) => {
-        try {
+router.get("/my-payments", requireRole("Farmer"), async (req, res) => {
+  try {
+    await refreshOverdue();
+    const farmer = await Farmer.findOne({ userId: req.session.user.id });
+    if (!farmer) return fail(res, 404, "Farmer profile not found");
 
-            const farmer = await Farmer.findOne({
-                userId: req.session.user.id
-            });
+    const payments = await Payment.find({ farmerId: farmer._id })
+      .populate("loanId", "loanId purpose")
+      .sort({ dueDate: 1 });
 
-            if (!farmer) {
-                return res.status(404).json({
-                    success: false,
-                    message:
-                        "Farmer profile not found"
-                });
-            }
-
-            const payments =
-                await Payment.find({
-                    farmerId: farmer._id
-                })
-                    .populate(
-                        "loanId",
-                        "loanId amount remainingBalance"
-                    )
-                    .sort({
-                        createdAt: -1
-                    });
-
-            res.status(200).json({
-                success: true,
-                count: payments.length,
-                payments
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Failed to fetch payments"
-            });
-        }
-    }
-);
-
-/*
-|--------------------------------------------------------------------------
-| GET ALL PAYMENTS
-|--------------------------------------------------------------------------
-| GET /api/payments
-|--------------------------------------------------------------------------
-*/
-router.get("/", requireAuth, async (req, res) => {
-    try {
-
-        const payments = await Payment.find()
-            .populate(
-                "loanId",
-                "loanId amount"
-            )
-            .populate(
-                "farmerId",
-                "fullName email"
-            )
-            .sort({
-                createdAt: -1
-            });
-
-        res.status(200).json({
-            success: true,
-            count: payments.length,
-            payments
-        });
-
-    } catch (error) {
-
-        console.error(error);
-
-        res.status(500).json({
-            success: false,
-            message: "Failed to fetch payments"
-        });
-    }
+    res.status(200).json({ success: true, count: payments.length, payments });
+  } catch (error) {
+    serverError(res, "Failed to fetch payments")(error);
+  }
 });
 
 /*
 |--------------------------------------------------------------------------
-| GET PAYMENT BY ID
+| ALL INSTALLMENTS (Admin)
 |--------------------------------------------------------------------------
-| GET /api/payments/:id
-|--------------------------------------------------------------------------
+| GET /api/payments?status=Overdue
+| Includes a summary for the admin payments page and dashboard.
 */
-router.get("/:id", requireAuth, async (req, res) => {
-    try {
+router.get("/", requireAdmin, async (req, res) => {
+  try {
+    await refreshOverdue();
 
-        const payment =
-            await Payment.findById(
-                req.params.id
-            )
-                .populate(
-                    "loanId"
-                )
-                .populate(
-                    "farmerId"
-                );
+    const filter = STATUSES.includes(req.query.status) ? { status: req.query.status } : {};
+    const sort = filter.status === "Paid" ? { paidAt: -1 } : { dueDate: 1 };
 
-        if (!payment) {
-            return res.status(404).json({
-                success: false,
-                message:
-                    "Payment not found"
-            });
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+    const in30Days = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+    const [payments, totals, collectedThisMonth, dueNext30Days] = await Promise.all([
+      Payment.find(filter)
+        .populate({
+          path: "loanId",
+          select: "loanId purpose lenderId",
+          populate: { path: "lenderId", select: "fullName" }
+        })
+        .populate("farmerId", "fullName phone")
+        .sort(sort)
+        .limit(500),
+      Payment.aggregate([
+        { $group: { _id: "$status", count: { $sum: 1 }, amount: { $sum: "$amount" } } }
+      ]),
+      Payment.aggregate([
+        { $match: { status: "Paid", paidAt: { $gte: startOfMonth } } },
+        { $group: { _id: null, count: { $sum: 1 }, amount: { $sum: "$amount" } } }
+      ]),
+      Payment.aggregate([
+        { $match: { status: "Pending", dueDate: { $lte: in30Days } } },
+        { $group: { _id: null, count: { $sum: 1 }, amount: { $sum: "$amount" } } }
+      ])
+    ]);
+
+    const byStatus = Object.fromEntries(
+      STATUSES.map((s) => {
+        const row = totals.find((t) => t._id === s);
+        return [s, { count: row?.count || 0, amount: row?.amount || 0 }];
+      })
+    );
+
+    res.status(200).json({
+      success: true,
+      count: payments.length,
+      summary: {
+        byStatus,
+        collectedThisMonth: {
+          count: collectedThisMonth[0]?.count || 0,
+          amount: collectedThisMonth[0]?.amount || 0
+        },
+        dueNext30Days: {
+          count: dueNext30Days[0]?.count || 0,
+          amount: dueNext30Days[0]?.amount || 0
         }
-
-        res.status(200).json({
-            success: true,
-            payment
-        });
-
-    } catch (error) {
-
-        console.error(error);
-
-        res.status(500).json({
-            success: false,
-            message:
-                "Failed to fetch payment"
-        });
-    }
+      },
+      payments
+    });
+  } catch (error) {
+    serverError(res, "Failed to fetch payments")(error);
+  }
 });
-
-/*
-|--------------------------------------------------------------------------
-| GET PAYMENTS FOR A LOAN
-|--------------------------------------------------------------------------
-| GET /api/payments/loan/:loanId
-|--------------------------------------------------------------------------
-*/
-router.get(
-    "/loan/:loanId",
-    requireAuth,
-    async (req, res) => {
-        try {
-
-            const payments =
-                await Payment.find({
-                    loanId:
-                        req.params.loanId
-                }).sort({
-                    createdAt: -1
-                });
-
-            res.status(200).json({
-                success: true,
-                count: payments.length,
-                payments
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Failed to fetch loan payments"
-            });
-        }
-    }
-);
-
-/*
-|--------------------------------------------------------------------------
-| MARK PAYMENT SUCCESS
-|--------------------------------------------------------------------------
-| PATCH /api/payments/:id/success
-|--------------------------------------------------------------------------
-| Admin Only
-*/
-router.patch(
-    "/:id/success",
-    requireAuth,
-    requireAdmin,
-    async (req, res) => {
-        try {
-
-            const payment =
-                await Payment.findById(
-                    req.params.id
-                );
-
-            if (!payment) {
-                return res.status(404).json({
-                    success: false,
-                    message:
-                        "Payment not found"
-                });
-            }
-
-            payment.status = "Success";
-
-            await payment.save();
-
-            const loan =
-                await Loan.findById(
-                    payment.loanId
-                );
-
-            if (loan) {
-
-                loan.remainingBalance -=
-                    payment.amount;
-
-                if (
-                    loan.remainingBalance <=
-                    0
-                ) {
-
-                    loan.remainingBalance =
-                        0;
-
-                    loan.status =
-                        "Completed";
-
-                    loan.completedDate =
-                        new Date();
-
-                    const farmer =
-                        await Farmer.findById(
-                            loan.farmerId
-                        );
-
-                    if (farmer) {
-                        farmer.activeLoanCount =
-                            Math.max(
-                                0,
-                                farmer.activeLoanCount -
-                                1
-                            );
-
-                        await farmer.save();
-                    }
-                }
-
-                await loan.save();
-            }
-
-            res.status(200).json({
-                success: true,
-                message:
-                    "Payment marked successful",
-                payment
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Failed to update payment"
-            });
-        }
-    }
-);
-
-/*
-|--------------------------------------------------------------------------
-| MARK PAYMENT FAILED
-|--------------------------------------------------------------------------
-| PATCH /api/payments/:id/fail
-|--------------------------------------------------------------------------
-| Admin Only
-*/
-router.patch(
-    "/:id/fail",
-    requireAuth,
-    requireAdmin,
-    async (req, res) => {
-        try {
-
-            const payment =
-                await Payment.findById(
-                    req.params.id
-                );
-
-            if (!payment) {
-                return res.status(404).json({
-                    success: false,
-                    message:
-                        "Payment not found"
-                });
-            }
-
-            payment.status = "Failed";
-
-            await payment.save();
-
-            res.status(200).json({
-                success: true,
-                message:
-                    "Payment marked failed",
-                payment
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Failed to update payment"
-            });
-        }
-    }
-);
-
-/*
-|--------------------------------------------------------------------------
-| DELETE PAYMENT
-|--------------------------------------------------------------------------
-| DELETE /api/payments/:id
-|--------------------------------------------------------------------------
-| Admin Only
-*/
-router.delete(
-    "/:id",
-    requireAuth,
-    requireAdmin,
-    async (req, res) => {
-        try {
-
-            const payment =
-                await Payment.findByIdAndDelete(
-                    req.params.id
-                );
-
-            if (!payment) {
-                return res.status(404).json({
-                    success: false,
-                    message:
-                        "Payment not found"
-                });
-            }
-
-            res.status(200).json({
-                success: true,
-                message:
-                    "Payment deleted successfully"
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Failed to delete payment"
-            });
-        }
-    }
-);
 
 export default router;

@@ -101,11 +101,11 @@ FarmFi is a comprehensive farming finance platform built with the MERN stack (Mo
 
    | Username | Role | What you'll see |
    | --- | --- | --- |
-   | `admin` | Admin | Reviews KYC and loan requests |
-   | `ravi` | Farmer | KYC verified, one active and one completed loan |
+   | `admin` | Admin | Reviews KYC and loan requests, watches repayments |
+   | `ravi` | Farmer | One active loan with an overdue installment to pay, one fully repaid loan |
    | `meena` | Farmer | KYC verified, loans pending, approved and rejected |
    | `arjun` | Farmer | KYC waiting for admin review |
-   | `priya` | Lender | Funded Ravi's loans |
+   | `priya` | Lender | Funded Ravi's loans and receives his repayments |
    | `vikram` | Lender | New lender with ₹5,00,000 to invest |
 
    Admin accounts can't be created from the signup page. Use the seed script, or create one directly in the database.
@@ -127,11 +127,13 @@ FarmFi is a comprehensive farming finance platform built with the MERN stack (Mo
 1. **Farmer signs up** and gets an empty wallet. Their KYC starts as *Not Submitted*.
 2. **Farmer uploads KYC documents** (ID proof and farm ownership are required; PDF, JPG or PNG up to 5 MB). Files are stored in `uploads/kyc/` (git-ignored) and only the farmer and admins can open them. KYC moves to *Pending*.
 3. **Admin reviews KYC** on *KYC Reviews* and verifies it or rejects it with a reason. A rejected farmer can upload again.
-4. **Verified farmer applies for a loan.** The platform sets the interest rate (12% a year) and the due date. The loan is *Pending*.
+4. **Verified farmer applies for a loan.** The platform sets the interest rate (12% a year, simple interest) and shows the total to repay. The loan is *Pending*.
 5. **Admin approves or rejects the loan** on *Loan Requests*. An approved loan appears in every lender's *Browse Loans*.
-6. **Lender funds the loan** from their wallet. The full amount moves to the farmer's wallet and the loan becomes *Active*. If any step fails, the earlier steps are undone, so money is never lost or duplicated.
+6. **Lender funds the loan** from their wallet. The full amount moves to the farmer's wallet and the loan becomes *Active*. A monthly repayment schedule is created: principal plus interest split into equal installments, the first due a month after funding. If any step fails, the earlier steps are undone, so money is never lost or duplicated.
+7. **Farmer repays** each installment from their wallet on the dashboard. The money goes straight to the lender's wallet, principal and interest together. Installments past their due date are flagged *Overdue* (checked on startup, hourly, and whenever repayment data is read). When the last installment is paid the loan becomes *Completed*.
+8. **Admin watches repayments** on *Payments*: what is overdue, what is due in the next 30 days, and what has been collected.
 
-Repayments and wallet top-ups come next (Phase 4).
+**Wallets.** Farmers and lenders add or withdraw money on the *Wallet* page and see every transaction. Deposits and withdrawals are simulated: no real bank or UPI payment happens.
 
 ## Usage
 
@@ -139,28 +141,34 @@ Repayments and wallet top-ups come next (Phase 4).
 2. **KYC Verification** (Farmers): Upload required documents for verification.
 3. **Apply for Loans** (Farmers): Fill out loan application forms.
 4. **Browse Loans** (Lenders): View and invest in loan opportunities.
-5. **Manage Wallets**: Track transactions and balances.
-6. **Admin Panel**: Review KYC, approve loans, and monitor system stats.
+5. **Wallet**: Add or withdraw money (simulated), pay loan installments, and see every transaction.
+6. **Admin Panel**: Review KYC, approve loans, track repayments and overdue installments.
 
 ## API Endpoints
 
 ### Authentication
-- `POST /api/auth/register` - Register a new user
-- `POST /api/auth/login` - Login user
-- `POST /api/auth/logout` - Logout user
+- `POST /api/auth/register` - Register a Farmer or Lender (creates the profile and wallet)
+- `POST /api/auth/login` / `POST /api/auth/logout` / `GET /api/auth/me`
 
-### Farmers
-- `GET /api/farmers/profile` - Get farmer profile
-- `POST /api/farmers/kyc` - Submit KYC documents
+### KYC
+- `GET /api/kyc/me`, `POST /api/kyc/upload` - Farmer's own KYC
+- `GET /api/kyc/reviews`, `PATCH /api/kyc/:farmerId/verify`, `PATCH /api/kyc/:farmerId/reject` - Admin
 
 ### Loans
-- `GET /api/loans` - Get all loans
-- `POST /api/loans/apply` - Apply for a loan
-- `PUT /api/loans/:id/approve` - Approve a loan (Admin)
+- `POST /api/loans` - Apply (Farmer, KYC verified)
+- `GET /api/loans/my-loans` - Farmer's loans with their next installment
+- `GET /api/loans/available`, `POST /api/loans/:id/fund` - Lender
+- `GET /api/loans/my-investments` - Lender's loans with repayment progress
+- `POST /api/loans/:id/repay` - Farmer pays the next installment from their wallet
+- `GET /api/loans`, `PATCH /api/loans/:id/approve`, `PATCH /api/loans/:id/reject` - Admin
 
-### Wallets
-- `GET /api/wallets/balance` - Get wallet balance
-- `GET /api/wallets/transactions` - Get transaction history
+### Wallet
+- `GET /api/wallet/me` - Balance and transaction history
+- `POST /api/wallet/deposit`, `POST /api/wallet/withdraw` - `{ amount, method }` (simulated)
+
+### Payments
+- `GET /api/payments/my-payments` - Farmer's repayment schedule
+- `GET /api/payments?status=Overdue` - Admin: all installments with a summary
 
 *(Note: This is a subset; refer to backend routes for full API documentation.)*
 

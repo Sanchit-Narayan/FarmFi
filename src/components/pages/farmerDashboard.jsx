@@ -13,8 +13,9 @@ function FarmerDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // quiet: refresh in place without the loading skeletons
+  const load = useCallback(async ({ quiet = false } = {}) => {
+    if (!quiet) setLoading(true);
     setError('');
     try {
       const [dash, loans, kyc] = await Promise.all([
@@ -35,6 +36,13 @@ function FarmerDashboard() {
   }, [load]);
 
   const canApply = data.kyc?.kycStatus === 'Verified';
+
+  // Pay the next installment, then refresh balances and loan progress
+  const payInstallment = async (loan) => {
+    const { data: result } = await api.post(`/loans/${loan._id}/repay`);
+    await load({ quiet: true });
+    return result;
+  };
 
   return (
     <div className="app">
@@ -64,12 +72,19 @@ function FarmerDashboard() {
             kycStatus={data.kyc?.kycStatus}
             loading={loading}
             error={error}
-            onRetry={load}
+            onRetry={() => load()}
           />
 
           <KYCVerification kyc={data.kyc} />
 
-          <ActiveLoans loans={data.loans} loading={loading} error={error} onRetry={load} />
+          <ActiveLoans
+            loans={data.loans}
+            loading={loading}
+            error={error}
+            onRetry={() => load()}
+            walletBalance={data.dashboard?.walletBalance}
+            onPay={payInstallment}
+          />
         </div>
       </main>
     </div>

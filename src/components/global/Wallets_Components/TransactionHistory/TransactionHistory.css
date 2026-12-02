@@ -141,3 +141,13 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+.transaction-empty {
+  padding: 2rem 0;
+  text-align: center;
+  color: #718096;
+}
+
+.pagination-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -1,60 +1,69 @@
 import React from 'react';
+import { formatINR } from '../../../../utils/format';
+import { isIncoming } from '../../../../utils/transactions';
 import './TransactionTable.css';
 
-const TransactionTable = ({ transactions }) => {
-  const getTransactionIcon = (type) => {
-    const icons = {
-      'Deposit': '💰',
-      'Withdrawal': '💸',
-      'Transfer': '🔄',
-      'Pending': '⏳'
-    };
-    return icons[type] || '📋';
-  };
+const ICONS = {
+  Deposit: '💰',
+  Withdrawal: '🏦',
+  Investment: '🌱',
+  Disbursement: '📥',
+  Repayment: '📤',
+  'Repayment Received': '💵',
+};
 
-  const getStatusClass = (status) => {
-    return status.toLowerCase().replace(' ', '-');
-  };
+const formatDateTime = (date) =>
+  new Date(date).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 
-  return (
-    <div className="transaction-table-container">
-      <table className="transaction-table">
-        <thead>
-          <tr>
-            <th>Transaction ID</th>
-            <th>Date & Time</th>
-            <th>Type</th>
-            <th>Description</th>
-            <th>Amount</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {transactions.map((transaction) => (
-            <tr key={transaction.id}>
-              <td className="transaction-id">{transaction.id}</td>
-              <td>{transaction.dateTime}</td>
+const TransactionTable = ({ transactions }) => (
+  <div className="transaction-table-container">
+    <table className="transaction-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Details</th>
+          <th>Amount</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {transactions.map((tx) => {
+          const incoming = isIncoming(tx);
+          return (
+            <tr key={tx._id}>
+              <td>{formatDateTime(tx.date || tx.createdAt)}</td>
               <td>
                 <div className="type-cell">
-                  <span className="type-icon">{getTransactionIcon(transaction.type)}</span>
-                  <span>{transaction.type}</span>
+                  <span className="type-icon">{ICONS[tx.type] || '📋'}</span>
+                  <span>{tx.type}</span>
                 </div>
               </td>
-              <td>{transaction.description}</td>
-              <td className={`amount ${transaction.amount > 0 ? 'positive' : 'negative'}`}>
-                {transaction.amount > 0 ? '+' : ''}{transaction.currency} {Math.abs(transaction.amount).toFixed(2)}
+              <td>
+                {tx.note || '–'}
+                {tx.transactionRef && <div className="transaction-id">{tx.transactionRef}</div>}
+              </td>
+              <td className={`amount ${incoming ? 'positive' : 'negative'}`}>
+                {incoming ? '+' : '−'}
+                {formatINR(tx.amount)}
               </td>
               <td>
-                <span className={`status-badge ${getStatusClass(transaction.status)}`}>
-                  {transaction.status}
+                <span className={`status-badge ${tx.status === 'Success' ? 'completed' : (tx.status || '').toLowerCase()}`}>
+                  {tx.status === 'Success' ? 'Completed' : tx.status}
                 </span>
               </td>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-};
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+);
 
 export default TransactionTable;

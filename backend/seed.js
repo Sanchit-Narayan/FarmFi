@@ -22,6 +22,7 @@ import Loan from "./models/Loan.js";
 import Payment from "./models/Payment.js";
 import Wallet from "./models/Wallet.js";
 import Transaction from "./models/Transaction.js";
+import { buildSchedule, totalRepayableFor } from "./services/repayments.js";
 import { KYC_UPLOAD_DIR } from "./config/paths.js";
 
 dotenv.config();
@@ -53,6 +54,8 @@ const placeholderPdf = (text) => {
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return pdf;
 };
+
+const daysFromNow = (n) => new Date(Date.now() + n * 24 * 60 * 60 * 1000);
 
 const monthsFromNow = (n) => {
   const d = new Date();
@@ -179,7 +182,7 @@ const main = async () => {
       email: priya.email,
       phone: "9876500004",
       verificationStatus: "Verified",
-      totalAmountLent: 150000,
+      totalAmountLent: 210000,
       activeInvestments: 1
     },
     {
@@ -203,76 +206,79 @@ const main = async () => {
     wallets.find((w) => String(w.userId) === String(user._id));
 
   /* ---------------------------- Loans ---------------------------- */
-  const base = { interestRate: 12 };
+  // Repayment terms come from the same code the app uses, so seeded loans
+  // behave exactly like ones funded through the UI.
+  const priced = (loan) => {
+    const totalRepayable = totalRepayableFor({ interestRate: 12, ...loan });
+    return { interestRate: 12, totalRepayable, remainingBalance: totalRepayable, ...loan };
+  };
+
+  // FL0001 was funded 4 months and 5 days ago: three installments are paid
+  // and the fourth is 5 days late, so it shows up as overdue.
+  const activeFundedAt = daysFromNow(-5);
+  activeFundedAt.setMonth(activeFundedAt.getMonth() - 4);
+  const completedFundedAt = monthsFromNow(-9);
+
   const [activeLoan, completedLoan] = await Loan.create([
-    {
-      ...base,
+    priced({
       loanId: "FL0001",
       farmerId: raviF._id,
       lenderId: priyaL._id,
       fundedBy: [priya._id],
       purpose: "Seeds and fertiliser for rabi wheat",
       amount: 150000,
-      remainingBalance: 100000,
       durationMonths: 12,
-      dueDate: monthsFromNow(8),
       status: "Active",
-      repaymentStatus: "On Track",
+      repaymentStatus: "Overdue",
       approvedBy: admin._id,
-      approvedAt: monthsFromNow(-4)
-    },
-    {
-      ...base,
+      approvedAt: activeFundedAt,
+      fundedAt: activeFundedAt
+    }),
+    priced({
       loanId: "FL0002",
       farmerId: raviF._id,
       lenderId: priyaL._id,
       fundedBy: [priya._id],
       purpose: "Drip irrigation kit",
       amount: 60000,
-      remainingBalance: 0,
       durationMonths: 6,
-      dueDate: monthsFromNow(-2),
       status: "Completed",
       repaymentStatus: "Paid",
       approvedBy: admin._id,
-      approvedAt: monthsFromNow(-9),
-      completedAt: monthsFromNow(-2)
-    },
-    {
-      ...base,
+      approvedAt: completedFundedAt,
+      fundedAt: completedFundedAt,
+      completedAt: monthsFromNow(-3)
+    }),
+    priced({
       loanId: "FL0003",
       farmerId: meenaF._id,
       purpose: "Polyhouse for off-season vegetables",
       amount: 200000,
-      remainingBalance: 200000,
       durationMonths: 24,
       dueDate: monthsFromNow(24),
       status: "Approved",
       approvedBy: admin._id,
       approvedAt: new Date()
-    },
-    {
-      ...base,
+    }),
+    priced({
       loanId: "FL0004",
       farmerId: meenaF._id,
       purpose: "Organic certification fees",
       amount: 25000,
-      remainingBalance: 25000,
       durationMonths: 6,
       dueDate: monthsFromNow(6),
       status: "Pending"
-    },
-    {
-      ...base,
+    }),
+    priced({
       loanId: "FL0005",
       farmerId: meenaF._id,
       purpose: "Second-hand tractor",
       amount: 900000,
-      remainingBalance: 900000,
       durationMonths: 36,
       dueDate: monthsFromNow(36),
-      status: "Rejected"
-    }
+      status: "Rejected",
+      rejectionReason: "Loan amount is too high for the farm's size and income"
+    })
   ]);
 
   // Keep farmer totals consistent with the loans above
@@ -281,36 +287,41 @@ const main = async () => {
   await raviF.save();
 
   /* --------------------------- Payments -------------------------- */
-  await Payment.create([
-    {
-      loanId: activeLoan._id,
-      farmerId: raviF._id,
-      amount: 50000,
-      dueDate: monthsFromNow(-1),
-      paidAt: monthsFromNow(-1),
-      paymentMethod: "Wallet",
-      status: "Success"
-    },
-    {
-      loanId: activeLoan._id,
-      farmerId: raviF._id,
-      amount: 50000,
-      dueDate: monthsFromNow(1),
-      status: "Pending"
-    },
-    {
-      loanId: completedLoan._id,
-      farmerId: raviF._id,
-      amount: 60000,
-      dueDate: monthsFromNow(-2),
-      paidAt: monthsFromNow(-2),
-      paymentMethod: "Wallet",
-      status: "Success"
-    }
+  // Full monthly schedules for the funded loans; the first `paidCount`
+  // installments are marked paid on their due date.
+  const schedule = (loan, fundedAt, paidCount) =>
+    buildSchedule(loan, fundedAt).map((p) =>
+      p.installmentNumber <= paidCount
+        ? {
+            ...p,
+            status: "Paid",
+            paidAt: p.dueDate,
+            paymentMethod: "Wallet",
+            transactionRef: `RPY-${loan.loanId}-${p.installmentNumber}`
+          }
+        : p
+    );
+
+  const payments = await Payment.insertMany([
+    ...schedule(activeLoan, activeFundedAt, 3),
+    ...schedule(completedLoan, completedFundedAt, completedLoan.durationMonths)
   ]);
 
+  const paidOnActive = payments
+    .filter((p) => String(p.loanId) === String(activeLoan._id) && p.status === "Paid")
+    .reduce((sum, p) => sum + p.amount, 0);
+  const lastActiveInstallment = payments
+    .filter((p) => String(p.loanId) === String(activeLoan._id))
+    .at(-1);
+
+  activeLoan.remainingBalance = activeLoan.totalRepayable - paidOnActive;
+  activeLoan.dueDate = lastActiveInstallment.dueDate;
+  completedLoan.remainingBalance = 0;
+  completedLoan.dueDate = monthsFromNow(-3);
+  await Promise.all([activeLoan.save(), completedLoan.save()]);
+
   /* ------------------------- Transactions ------------------------ */
-  const tx = (user, type, amount, loan, note, monthsAgo) => ({
+  const tx = (user, type, amount, loan, note, date, transactionRef) => ({
     userId: user._id,
     walletId: walletOf(user)._id,
     loanId: loan?._id,
@@ -318,30 +329,39 @@ const main = async () => {
     amount,
     status: "Success",
     paymentMethod: "Wallet",
+    transactionRef,
     note,
-    date: monthsFromNow(-monthsAgo)
+    date
   });
 
-  await Transaction.create([
-    tx(priya, "Investment", 150000, activeLoan, "Funded loan FL0001", 4),
-    tx(ravi, "Disbursement", 150000, activeLoan, "Loan FL0001 disbursed", 4),
-    tx(ravi, "Repayment", 50000, activeLoan, "Repayment for FL0001", 1),
-    tx(priya, "Repayment Received", 50000, activeLoan, "Repayment received for FL0001", 1),
-    tx(priya, "Investment", 60000, completedLoan, "Funded loan FL0002", 9),
-    tx(ravi, "Disbursement", 60000, completedLoan, "Loan FL0002 disbursed", 9),
-    tx(ravi, "Repayment", 60000, completedLoan, "Final repayment for FL0002", 2),
-    tx(priya, "Repayment Received", 60000, completedLoan, "Repayment received for FL0002", 2),
-    tx(vikram, "Deposit", 500000, null, "Wallet top-up", 1)
-  ]);
+  const loanById = { [activeLoan._id]: activeLoan, [completedLoan._id]: completedLoan };
+  const repaymentTx = payments
+    .filter((p) => p.status === "Paid")
+    .flatMap((p) => {
+      const loan = loanById[p.loanId];
+      const label = `installment ${p.installmentNumber} of ${loan.loanId}`;
+      return [
+        tx(ravi, "Repayment", p.amount, loan, `Paid ${label}`, p.paidAt, p.transactionRef),
+        tx(priya, "Repayment Received", p.amount, loan, `Received ${label}`, p.paidAt, p.transactionRef)
+      ];
+    });
 
+  await Transaction.create([
+    tx(priya, "Investment", 150000, activeLoan, "Funded loan FL0001", activeFundedAt),
+    tx(ravi, "Disbursement", 150000, activeLoan, "Loan FL0001 disbursed", activeFundedAt),
+    tx(priya, "Investment", 60000, completedLoan, "Funded loan FL0002", completedFundedAt),
+    tx(ravi, "Disbursement", 60000, completedLoan, "Loan FL0002 disbursed", completedFundedAt),
+    ...repaymentTx,
+    { ...tx(vikram, "Deposit", 500000, null, "Added via Bank Transfer", monthsFromNow(-1)), paymentMethod: "Bank Transfer" }
+  ]);
 
   console.log("\n✅ Demo data loaded. Log in with any of these (password: " + DEMO_PASSWORD + "):\n");
   console.table([
     { username: "admin", role: "Admin", notes: "Reviews KYC and loans" },
-    { username: "ravi", role: "Farmer", notes: "KYC verified, 1 active + 1 completed loan" },
+    { username: "ravi", role: "Farmer", notes: "1 active loan with an overdue installment, 1 repaid loan" },
     { username: "meena", role: "Farmer", notes: "KYC verified, loans pending / approved / rejected" },
     { username: "arjun", role: "Farmer", notes: "KYC waiting for admin review" },
-    { username: "priya", role: "Lender", notes: "Funded Ravi's loans" },
+    { username: "priya", role: "Lender", notes: "Funded Ravi's loans and receives his repayments" },
     { username: "vikram", role: "Lender", notes: "New lender with ₹5,00,000 to invest" }
   ]);
 
