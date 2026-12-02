@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import InputField from '../global/inputField';
 import Header from '../global/header_homepage';
-import './SignUpPage.css';
+import './signUpPage.css';
 
 const SignUpPage = () => {
   const navigate = useNavigate();

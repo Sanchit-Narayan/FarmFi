@@ -509,7 +509,6 @@ const LoanRequestRow = ({ request }) => {
 // Main App Component
 const LoanRequests = () => {
   const [activeTab, setActiveTab] = useState('loans');
-  const [currentPage, setCurrentPage] = useState(1);
 
   const loanRequests = [
     {

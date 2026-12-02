@@ -15,7 +15,7 @@ const ActiveLoans = () => {
       console.log('🔄 Fetching active loans...');
       
       // Try different endpoint paths
-      const response = await fetch('http://localhost:3001/api/loans/active', {
+      const response = await fetch('/api/loans/active', {
         method: 'GET',
         credentials: 'include',
         headers: {

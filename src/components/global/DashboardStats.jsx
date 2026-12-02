@@ -19,7 +19,7 @@ const DashboardStats = () => {
       setLoading(true);
       console.log('🔄 Fetching dashboard stats...');
 
-      const url = 'http://localhost:3001/api/dashboard/farmer';
+      const url = '/api/dashboard/farmer';
       console.log('📍 Fetching from:', url);
 
       const response = await fetch(url, {

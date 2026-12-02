@@ -1,5 +1,5 @@
 import React from 'react';
-import './InputField.css';
+import './inputField.css';
 
 const InputField = ({ 
   type = 'text', 
