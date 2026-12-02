@@ -156,7 +156,6 @@ body {
 
 /* Main Content Styles */
 .main-content {
-  margin-left: 240px;
   padding: 32px;
   min-height: calc(100vh - 65px);
 }
@@ -180,9 +179,52 @@ body {
 /* Stats Cards */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 20px;
   margin-bottom: 32px;
+}
+
+@media (max-width: 768px) {
+  .main-content {
+    padding: 16px;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .stat-card,
+  .filters-section {
+    padding: 16px;
+  }
+
+  .filters-row,
+  .review-card {
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    flex-basis: 100%;
+  }
+
+  .review-card {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .review-content {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .review-actions {
+    width: 100%;
+  }
+
+  .review-actions .btn {
+    flex: 1;
+  }
 }
 
 .stat-card {
@@ -689,7 +731,7 @@ const Review = () => {
       <style>{styles}</style>
       <div>
         <Sidebar />
-        <main className="main-content">
+        <main className="main-content admin-main">
           <div className="page-header">
             <h1 className="page-title">KYC Reviews</h1>
             <p className="page-subtitle">Review and approve farmer verification documents</p>

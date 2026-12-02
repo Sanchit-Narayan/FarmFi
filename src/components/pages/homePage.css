@@ -431,3 +431,26 @@
     justify-content: center;
   }
 }
+/* Keep the hero inside narrow screens */
+.hero-content > * {
+  min-width: 0;
+}
+
+.hero-image img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 480px) {
+  .hero {
+    padding: 48px 0;
+  }
+
+  .hero h1 {
+    font-size: 2rem;
+  }
+
+  .hero p {
+    font-size: 1rem;
+  }
+}

@@ -16,6 +16,13 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+      - name: Cache MongoDB binary for API tests
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/mongodb-memory-server
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: API tests (in-memory MongoDB)
+        run: npm test
       - name: Backend starts and fails fast without config
         run: |
           set +e

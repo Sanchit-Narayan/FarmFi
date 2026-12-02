@@ -74,6 +74,11 @@ const LenderDashboard = () => {
         </div>
       )}
 
+      <div className="lender-dashboard-title">
+        <h1>Lender Dashboard</h1>
+        <Link to="/my-wallets" className="lender-dashboard-add">+ Add money</Link>
+      </div>
+
       {/* Dashboard Stats */}
       <div className="dashboard-stats">
         <StatCard label="Total Invested" value={formatINR(summary.totalInvested)} color="green" icon={ICONS.invested} />

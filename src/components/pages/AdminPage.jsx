@@ -35,7 +35,7 @@ const AdminPage = () => {
     <div className="admin-container">
       <Sidebar />
 
-      <div className="dashboard">
+      <div className="dashboard admin-main">
         {error && (
           <div role="alert" style={{ background: '#fef2f2', color: '#b91c1c', padding: 12, borderRadius: 8 }}>
             {error}

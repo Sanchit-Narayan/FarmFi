@@ -18,7 +18,7 @@ body {
 .app {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  min-height: 100vh;
 }
 
 /* Header Styles */
@@ -103,9 +103,7 @@ body {
 
 /* Main Container */
 .main-container {
-  display: flex;
-  flex: 1;
-  overflow: hidden;
+  display: block;
 }
 
 /* Sidebar Styles */
@@ -146,9 +144,7 @@ body {
 
 /* Content Area */
 .content {
-  flex: 1;
   padding: 32px;
-  overflow-y: auto;
 }
 
 .page-title {
@@ -447,8 +443,8 @@ body {
     grid-template-columns: 1fr;
   }
   
-  .sidebar {
-    display: none;
+  .content {
+    padding: 16px;
   }
 }
 .reject-inline {
@@ -656,7 +652,7 @@ const LoanRequests = () => {
       <style>{styles}</style>
       <div className="main-container">
         <Sidebar />
-        <main className="content">
+        <main className="content admin-main">
           <h1 className="page-title">Loan Requests</h1>
 
           <div className="stats-grid">
