@@ -1,13 +1,10 @@
 import express from "express";
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
 import multer from "multer";
 import mongoose from "mongoose";
 
 import Farmer from "../models/Farmer.js";
 import { requireAdmin, requireAuth, requireRole } from "../middleware/auth.js";
-import { KYC_UPLOAD_DIR } from "../config/paths.js";
+import { openDocument, removeDocument, saveDocument } from "../services/kycStorage.js";
 
 const router = express.Router();
 
@@ -37,14 +34,10 @@ const ALLOWED_TYPES = {
 };
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 
-fs.mkdirSync(KYC_UPLOAD_DIR, { recursive: true });
-
+// Files are held in memory (5 MB at most) and only stored once the request
+// is valid, on local disk or Cloudinary (see services/kycStorage.js)
 const upload = multer({
-    storage: multer.diskStorage({
-        destination: KYC_UPLOAD_DIR,
-        filename: (req, file, cb) =>
-            cb(null, crypto.randomUUID() + ALLOWED_TYPES[file.mimetype])
-    }),
+    storage: multer.memoryStorage(),
     limits: { fileSize: MAX_FILE_SIZE, files: 1 },
     fileFilter: (req, file, cb) => {
         if (ALLOWED_TYPES[file.mimetype]) return cb(null, true);
@@ -65,12 +58,7 @@ const receiveDocument = (req, res, next) =>
         res.status(400).json({ success: false, message });
     });
 
-const removeStoredFile = (storedName) => {
-    if (!storedName) return;
-    fs.promises
-        .unlink(path.join(KYC_UPLOAD_DIR, path.basename(storedName)))
-        .catch(() => {});
-};
+const removeStoredFile = removeDocument;
 
 // What the browser gets for a document (never the disk path)
 const publicDocument = (farmer, doc) => ({
@@ -130,6 +118,7 @@ router.get("/me", requireRole("Farmer"), async (req, res) => {
 */
 router.post("/upload", requireRole("Farmer"), receiveDocument, async (req, res) => {
     const file = req.file;
+    let storedName;
     try {
         const { documentType } = req.body;
 
@@ -137,34 +126,32 @@ router.post("/upload", requireRole("Farmer"), receiveDocument, async (req, res) 
             return res.status(400).json({ success: false, message: "Choose a file to upload" });
         }
         if (!DOCUMENT_TYPES.includes(documentType)) {
-            removeStoredFile(file.filename);
             return res.status(400).json({ success: false, message: "Choose a valid document type" });
         }
 
         const farmer = await findMyFarmer(req);
-        if (!farmer) {
-            removeStoredFile(file.filename);
-            return farmerNotFound(res);
-        }
+        if (!farmer) return farmerNotFound(res);
 
         if (farmer.kycStatus === "Verified") {
-            removeStoredFile(file.filename);
             return res.status(409).json({
                 success: false,
                 message: "Your KYC is already verified"
             });
         }
 
-        // Replace an earlier document of the same type ("Other" can repeat)
+        storedName = await saveDocument(file.buffer, ALLOWED_TYPES[file.mimetype]);
+
+        // Replace an earlier document of the same type ("Other" can repeat).
+        // The old files are deleted only after the new record is saved.
+        let replaced = [];
         if (documentType !== "Other") {
-            const old = farmer.kycDocuments.filter((d) => d.documentType === documentType);
-            old.forEach((d) => removeStoredFile(d.storedName));
+            replaced = farmer.kycDocuments.filter((d) => d.documentType === documentType);
             farmer.kycDocuments = farmer.kycDocuments.filter((d) => d.documentType !== documentType);
         }
 
         farmer.kycDocuments.push({
             documentType,
-            storedName: file.filename,
+            storedName,
             originalName: file.originalname,
             mimeType: file.mimetype,
             size: file.size,
@@ -182,6 +169,7 @@ router.post("/upload", requireRole("Farmer"), receiveDocument, async (req, res) 
         }
 
         await farmer.save();
+        replaced.forEach((d) => removeStoredFile(d.storedName));
 
         res.status(201).json({
             success: true,
@@ -192,7 +180,7 @@ router.post("/upload", requireRole("Farmer"), receiveDocument, async (req, res) 
         });
     } catch (error) {
         console.error(error);
-        if (file) removeStoredFile(file.filename);
+        if (storedName) removeStoredFile(storedName);
         res.status(500).json({ success: false, message: "Failed to upload KYC document" });
     }
 });
@@ -257,8 +245,8 @@ router.get("/documents/:farmerId/:docId/file", requireAuth, async (req, res) => 
             return res.status(404).json({ success: false, message: "File not found" });
         }
 
-        const filePath = path.join(KYC_UPLOAD_DIR, path.basename(doc.storedName));
-        if (!fs.existsSync(filePath)) {
+        const stream = await openDocument(doc.storedName);
+        if (!stream) {
             return res.status(404).json({ success: false, message: "File not found" });
         }
 
@@ -268,7 +256,11 @@ router.get("/documents/:farmerId/:docId/file", requireAuth, async (req, res) => 
             `inline; filename="${encodeURIComponent(doc.originalName || doc.storedName)}"`
         );
         res.setHeader("X-Content-Type-Options", "nosniff");
-        fs.createReadStream(filePath).pipe(res);
+        stream.on("error", (err) => {
+            console.error("KYC file stream failed:", err.message);
+            res.destroy(err);
+        });
+        stream.pipe(res);
     } catch (error) {
         console.error(error);
         res.status(500).json({ success: false, message: "Failed to load document" });

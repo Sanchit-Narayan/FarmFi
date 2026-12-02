@@ -104,6 +104,7 @@ export default function AppShell({ children }) {
             <span className="visually-hidden">Log out</span>
           </LogoutButton>
         </div>
+        <p className="shell-demo">Demo platform · payments are simulated</p>
       </aside>
 
       {open && <div className="shell-scrim" onClick={() => setOpen(false)} aria-hidden="true" />}

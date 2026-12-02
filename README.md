@@ -196,10 +196,11 @@ FarmFi/
 ├── backend/
 │   ├── models/          # Mongoose models (User, Farmer, Loan, Payment, Wallet, ...)
 │   ├── routes/          # API routes (auth, kyc, loans, wallet, payments, ...)
-│   ├── services/        # Money movement: funding, repayments, wallets
+│   ├── services/        # Money movement, credit score, KYC file storage, admin bootstrap
 │   ├── middleware/      # Login and role checks
 │   ├── tests/           # API tests (npm test)
-│   ├── seed.js          # Demo data (npm run seed)
+│   ├── seed.js          # Demo data (npm run seed), local databases only
+│   ├── createAdmin.js   # First admin account (npm run create-admin)
 │   ├── app.js           # Express app (routes, sessions, errors)
 │   └── server.js        # Starts the app: config check, MongoDB, background jobs
 ├── public/              # Static assets
@@ -212,10 +213,47 @@ FarmFi/
 │   ├── styles/farmfi.css  # Design system: colours, type, buttons, forms, tables
 │   ├── App.jsx          # Main App component
 │   └── main.jsx         # Entry point
+├── render.yaml          # Render deployment blueprint
 ├── package.json         # Dependencies and scripts
 ├── vite.config.js       # Vite configuration
 └── README.md            # This file
 ```
+
+## Deploy
+
+FarmFi deploys as **one web service**: in production Express serves the API and the built React app from the same URL, so there are no cross-site cookie or CORS problems.
+
+| Piece | Service |
+|---|---|
+| App | [Render](https://render.com) web service, from `render.yaml` |
+| Database | MongoDB Atlas (any hosted MongoDB works) |
+| KYC documents | Cloudinary, private files (a cloud server's disk is wiped on every deploy) |
+
+1. Create an Atlas cluster and copy its connection string, with the database name added: `mongodb+srv://USER:PASSWORD@cluster.xxxxx.mongodb.net/farmfi?...`
+2. Copy the Cloudinary API environment variable (`cloudinary://...`).
+3. In Render: **New → Blueprint**, pick this repository, and paste `MONGO_URI`, `CLIENT_ORIGIN` (the app's URL), `CLOUDINARY_URL`, `ADMIN_USERNAME` and `ADMIN_PASSWORD` (10+ characters). `NODE_ENV` and `SESSION_SECRET` come from the blueprint.
+4. Deploy. The logs should show `MongoDB Connected`, `Admin account ... created` and `Backend running`; Render switches traffic once `/api/health` answers 200.
+5. Log in as the admin, then delete `ADMIN_USERNAME` and `ADMIN_PASSWORD` from the dashboard. The account stays.
+
+What production mode (`NODE_ENV=production`) changes:
+
+- serves `dist/` and sends `index.html` for every non-API path, so refreshing any page works
+- trusts the host's HTTPS proxy and marks the session cookie `Secure` (`COOKIE_SECURE=false` turns that off to try a build on `http://localhost`)
+- refuses to start without `dist/`, without MongoDB, or with a `SESSION_SECRET` under 32 characters
+
+Always on: security headers (helmet), a limit of 10 failed logins per 15 minutes per IP, `GET /api/health`, and a clean shutdown on `SIGTERM`.
+
+Try a production build locally:
+
+```bash
+npm run build
+NODE_ENV=production COOKIE_SECURE=false SESSION_SECRET=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))") npm start
+# open http://localhost:3001
+```
+
+**Never run `npm run seed` against the live database.** It refuses to run with `NODE_ENV=production` or against a non-local `MONGO_URI` unless you add `--allow-remote`.
+
+`npm run create-admin` creates the admin from `ADMIN_USERNAME` / `ADMIN_PASSWORD` without restarting the server.
 
 ## Contributing
 
