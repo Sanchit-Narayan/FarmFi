@@ -5,6 +5,10 @@
 | npm run seed           -> loads demo data into an EMPTY database
 | npm run seed -- --reset -> wipes FarmFi collections first, then loads
 |
+| Safety: it refuses to run with NODE_ENV=production, and refuses any
+| database that isn't on this machine unless you add --allow-remote
+| (for a separate demo database, never the live one).
+|
 | Creates an admin, farmers, lenders, wallets, and loans at every stage
 | so every screen has something real to show. All demo accounts share
 | the password printed at the end.
@@ -25,6 +29,7 @@ import Transaction from "./models/Transaction.js";
 import Investment from "./models/Investment.js";
 import { buildSchedule, totalRepayableFor } from "./services/repayments.js";
 import { KYC_UPLOAD_DIR } from "./config/paths.js";
+import { isLocalMongoUri } from "./config/database.js";
 
 dotenv.config();
 
@@ -67,6 +72,17 @@ const monthsFromNow = (n) => {
 const main = async () => {
   if (!process.env.MONGO_URI) {
     console.error("❌ MONGO_URI is not set. Copy .env.example to .env first.");
+    process.exit(1);
+  }
+  if (process.env.NODE_ENV === "production") {
+    console.error("❌ The demo seed never runs with NODE_ENV=production.");
+    process.exit(1);
+  }
+  if (!isLocalMongoUri(process.env.MONGO_URI) && !process.argv.includes("--allow-remote")) {
+    console.error(
+      "❌ MONGO_URI points at a hosted database. The demo seed only runs against a local one.\n" +
+        "   For a separate demo database you really mean to fill, add --allow-remote."
+    );
     process.exit(1);
   }
 

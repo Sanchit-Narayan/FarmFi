@@ -1,0 +1,28 @@
+# Render Blueprint: New -> Blueprint -> pick this repository.
+# One web service serves both the API and the built React app.
+# Values marked `sync: false` are secrets you paste in the Render dashboard.
+services:
+  - type: web
+    name: farmfi
+    runtime: node
+    region: singapore
+    plan: free
+    # --include=dev: NODE_ENV=production would otherwise skip Vite and the build would fail
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
