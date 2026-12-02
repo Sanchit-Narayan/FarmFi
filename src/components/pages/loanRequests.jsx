@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import AppShell from '../ui/AppShell';
-import { Alert, Empty, PageHead, Skeleton, Stat, StatusBadge } from '../ui';
+import { Alert, Empty, PageHead, Progress, Skeleton, Stat, StatusBadge } from '../ui';
+import { ScoreBadge } from '../ui/CreditScore';
+import { planLabel } from '../../utils/schedule';
 import api, { errorMessage } from '../../api/client';
 import { formatINR } from '../../utils/format';
 import '../admin/admin.css';
@@ -39,7 +41,10 @@ const RequestCard = ({ loan, busy, onApprove, onReject }) => {
               )}
             </div>
           </div>
-          <StatusBadge status={loan.status} />
+          <div className="request-badges">
+            <StatusBadge status={loan.status} />
+            <ScoreBadge score={loan.creditScore} />
+          </div>
         </div>
 
         <dl className="request-terms">
@@ -48,11 +53,23 @@ const RequestCard = ({ loan, busy, onApprove, onReject }) => {
           <div><dt>Rate</dt><dd className="num">{loan.interestRate}%</dd></div>
           <div><dt>Repays</dt><dd className="num">{loan.totalRepayable ? formatINR(loan.totalRepayable) : "–"}</dd></div>
         </dl>
+        <p className="caption" style={{ margin: 0 }}>{planLabel(loan)}</p>
+
+        {loan.status === 'Approved' && (
+          <div className="offer-raised">
+            <Progress value={((loan.fundedAmount || 0) / loan.amount) * 100} />
+            <div className="offer-raised-text caption">
+              <span className="num">{formatINR(loan.fundedAmount || 0)} raised from {loan.lenderCount || 0} lender{loan.lenderCount === 1 ? '' : 's'}</span>
+              <span className="num">{formatINR(loan.amount - (loan.fundedAmount || 0))} to go</span>
+            </div>
+          </div>
+        )}
 
         {(loan.lenderId?.fullName || loan.status === 'Approved' || loan.rejectionReason) && (
           <p className="caption" style={{ margin: 0 }}>
-            {loan.lenderId?.fullName && `Funded by ${loan.lenderId.fullName}`}
-            {loan.status === 'Approved' && 'Approved. Waiting for a lender.'}
+            {loan.status !== 'Approved' && loan.lenderId?.fullName &&
+              `Funded by ${loan.lenderId.fullName}${loan.lenderCount > 1 ? ` and ${loan.lenderCount - 1} more` : ''}`}
+            {loan.status === 'Approved' && (loan.fundedAmount ? 'Rejecting now refunds every lender.' : 'Approved. Waiting for lenders.')}
             {loan.rejectionReason && `Reason: ${loan.rejectionReason}`}
           </p>
         )}

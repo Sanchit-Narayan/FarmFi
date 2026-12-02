@@ -28,7 +28,7 @@ const LenderDashboard = () => {
     ])
       .then(([inv, avail, wallet]) => {
         setSummary(inv.data.summary || {});
-        setInvestments(inv.data.loans.filter((l) => l.status === 'Active'));
+        setInvestments(inv.data.loans.filter((l) => l.status !== 'Completed'));
         setAvailable(avail.data.loans);
         setWalletBalance(wallet.data.wallet?.balance || 0);
       })
@@ -58,7 +58,7 @@ const LenderDashboard = () => {
           <Stat label="Wallet" tone="accent" value={formatINR(walletBalance)} note="Ready to lend" loading={loading} />
           <Stat label="Lent so far" value={formatINR(summary.totalInvested)} loading={loading} />
           <Stat label="Repaid to you" value={formatINR(summary.totalRepaid)} loading={loading} />
-          <Stat label="Active loans" value={summary.activeCount ?? 0} loading={loading} />
+          <Stat label="Active loans" value={summary.activeCount ?? 0} note={summary.raisingCount ? `${summary.raisingCount} still raising` : undefined} loading={loading} />
         </div>
 
         <section className="section">
@@ -81,7 +81,7 @@ const LenderDashboard = () => {
 
         <section className="section">
           <div className="section-head">
-            <h2 className="section-title">Active loans you funded</h2>
+            <h2 className="section-title">Your loans in progress</h2>
             <Link to="/investments" className="link-arrow">All investments →</Link>
           </div>
           {loading ? (

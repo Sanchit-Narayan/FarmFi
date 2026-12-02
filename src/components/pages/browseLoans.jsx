@@ -13,11 +13,14 @@ const SORTS = {
   amountAsc: { label: 'Smallest amount', fn: (a, b) => a.amount - b.amount },
   amountDesc: { label: 'Largest amount', fn: (a, b) => b.amount - a.amount },
   shortest: { label: 'Shortest term', fn: (a, b) => a.durationMonths - b.durationMonths },
+  score: { label: 'Highest credit score', fn: (a, b) => (b.creditScore?.score || 0) - (a.creditScore?.score || 0) },
+  closest: { label: 'Closest to funded', fn: (a, b) => (a.amount - (a.fundedAmount || 0)) - (b.amount - (b.fundedAmount || 0)) },
 };
 
 const BrowseLoans = () => {
   const [loans, setLoans] = useState([]);
   const [walletBalance, setWalletBalance] = useState(0);
+  const [minShare, setMinShare] = useState(1000);
   const [farmType, setFarmType] = useState('all');
   const [sort, setSort] = useState('newest');
   const [loading, setLoading] = useState(true);
@@ -31,6 +34,7 @@ const BrowseLoans = () => {
         api.get('/wallet/me').catch(() => ({ data: { wallet: { balance: 0 } } })),
       ]);
       setLoans(available.data.loans);
+      if (available.data.minShare) setMinShare(available.data.minShare);
       setWalletBalance(wallet.data.wallet?.balance || 0);
     } catch (err) {
       setMessage({ type: 'error', text: errorMessage(err, 'Could not load loans.') });
@@ -43,11 +47,11 @@ const BrowseLoans = () => {
     load();
   }, [load]);
 
-  const fund = async (loan) => {
+  const fund = async (loan, amount) => {
     setBusyId(loan._id);
     setMessage({ type: '', text: '' });
     try {
-      const { data } = await api.post(`/loans/${loan._id}/fund`);
+      const { data } = await api.post(`/loans/${loan._id}/fund`, { amount });
       setMessage({ type: 'success', text: data.message });
       await load();
     } catch (err) {
@@ -69,7 +73,7 @@ const BrowseLoans = () => {
         <PageHead
           eyebrow="Lender"
           title="Browse loans"
-          sub="Every request here comes from a farmer whose ID and land papers we’ve checked, and has been approved by a reviewer."
+          sub="Every request comes from a farmer whose ID and land papers we’ve checked. Fund a whole loan or any part of it from ₹1,000; the farmer is paid once it’s fully funded."
         />
 
         {message.text && (
@@ -109,7 +113,7 @@ const BrowseLoans = () => {
         ) : (
           <div className="cards">
             {visible.map((loan) => (
-              <LoanOffer key={loan._id} loan={loan} walletBalance={walletBalance} busy={busyId === loan._id} onFund={fund} />
+              <LoanOffer key={loan._id} loan={loan} walletBalance={walletBalance} minShare={minShare} busy={busyId === loan._id} onFund={fund} />
             ))}
           </div>
         )}

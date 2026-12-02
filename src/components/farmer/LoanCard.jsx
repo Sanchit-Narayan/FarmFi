@@ -4,10 +4,11 @@ import { CalendarClock, TriangleAlert } from 'lucide-react';
 import { Progress, StatusBadge } from '../ui';
 import { errorMessage } from '../../api/client';
 import { formatDate, formatINR } from '../../utils/format';
+import { planLabel } from '../../utils/schedule';
 
 const STAGE_TEXT = {
   Pending: 'Waiting for a reviewer to approve it.',
-  Approved: 'Approved. Waiting for a lender to fund it.',
+  Approved: 'Approved. Lenders can now fund it; you get the money once it’s fully funded.',
   Funding: 'A lender is funding this loan right now.',
   Active: 'Funded. Pay each installment from your wallet.',
   Completed: 'Fully repaid. Well done.',
@@ -55,7 +56,8 @@ const RepayBox = ({ loan, walletBalance, onPay }) => {
       ) : confirming ? (
         <>
           <p className="caption">
-            Pay {formatINR(next.amount)} from your wallet to {loan.lenderId?.fullName || 'your lender'}?
+            Pay {formatINR(next.amount)} from your wallet to{' '}
+            {(loan.lenderCount || 1) > 1 ? `your ${loan.lenderCount} lenders` : loan.lenderId?.fullName || 'your lender'}?
           </p>
           <div className="repay-actions">
             <button className="btn btn-primary" onClick={pay} disabled={paying}>
@@ -82,6 +84,9 @@ export default function LoanCard({ loan, walletBalance, onPay }) {
   const overdue = loan.status === 'Active' && loan.repaymentStatus === 'Overdue';
   const next = loan.nextPayment;
   const funded = ['Active', 'Completed'].includes(loan.status);
+  const raised = loan.fundedAmount || 0;
+  const raising = loan.status === 'Approved';
+  const lenders = loan.lenderCount || (loan.lenderId ? 1 : 0);
 
   return (
     <article className={`card loan-card ${overdue ? 'is-overdue' : ''}`}>
@@ -100,6 +105,19 @@ export default function LoanCard({ loan, walletBalance, onPay }) {
         </span>
       </div>
 
+      {raising && (
+        <div className="loan-card-progress">
+          <Progress value={(raised / loan.amount) * 100} />
+          <div className="loan-card-progress-text">
+            <span className="num">{formatINR(raised)} raised</span>
+            <span className="num muted">
+              {lenders ? `${lenders} lender${lenders === 1 ? '' : 's'} · ` : ''}
+              {formatINR(loan.amount - raised)} to go
+            </span>
+          </div>
+        </div>
+      )}
+
       {funded && (
         <div className="loan-card-progress">
           <Progress value={progress} alert={overdue} />
@@ -113,10 +131,12 @@ export default function LoanCard({ loan, walletBalance, onPay }) {
       <dl className="kv">
         <dt>Total to repay</dt>
         <dd>{formatINR(total)}</dd>
-        {loan.lenderId?.fullName && (
+        <dt>Repayment</dt>
+        <dd>{planLabel(loan).replace('Repaid ', '').replace(/^./, (c) => c.toUpperCase())}</dd>
+        {funded && loan.lenderId?.fullName && (
           <>
             <dt>Funded by</dt>
-            <dd>{loan.lenderId.fullName}</dd>
+            <dd>{lenders > 1 ? `${loan.lenderId.fullName} + ${lenders - 1} more` : loan.lenderId.fullName}</dd>
           </>
         )}
         {funded && loan.dueDate && (

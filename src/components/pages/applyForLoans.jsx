@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CircleCheck } from 'lucide-react';
+import { CalendarDays, CircleCheck, Wheat } from 'lucide-react';
 import AppShell from '../ui/AppShell';
 import { Alert, PageHead, Skeleton } from '../ui';
 import KycBanner from '../farmer/KycBanner';
 import api, { errorMessage } from '../../api/client';
 import { useAuth } from '../../auth/authContext';
 import { formatDate, formatINR } from '../../utils/format';
+import { MONTHS, SEASONS, planLabel, previewSchedule } from '../../utils/schedule';
 import '../farmer/farmer.css';
 
 const RATE = 12; // % a year, set by the platform
@@ -15,16 +16,11 @@ const TERMS = [3, 6, 9, 12, 18, 24, 36];
 const QUICK = [25000, 50000, 100000, 200000];
 const FARM_TYPES = ['Wheat', 'Rice', 'Cotton', 'Sugarcane', 'Vegetable', 'Fruit', 'Pulses', 'Dairy', 'Mixed'];
 
-// Same pricing as the server: simple interest, equal monthly installments
-const price = (amount, months) => {
-  const total = Math.round(amount * (1 + (RATE * months) / 1200));
-  return { total, interest: total - amount, monthly: months ? Math.floor(total / months) : 0 };
-};
 
 const LoanApplicationForm = () => {
   const { profile, refresh } = useAuth();
   const [kyc, setKyc] = useState(null);
-  const [loan, setLoan] = useState({ category: PURPOSES[0], details: '', amount: '', months: 12 });
+  const [loan, setLoan] = useState({ category: PURPOSES[0], details: '', amount: '', months: 12, plan: 'monthly', harvestMonths: [4] });
   const [farm, setFarm] = useState(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -53,12 +49,21 @@ const LoanApplicationForm = () => {
   }, [profile, farm]);
 
   const amount = Number(loan.amount) || 0;
-  const cost = useMemo(() => price(amount, loan.months), [amount, loan.months]);
-  const firstDue = useMemo(() => {
-    const d = new Date();
-    d.setMonth(d.getMonth() + 1);
-    return d;
-  }, []);
+  const terms = useMemo(
+    () => ({ amount, interestRate: RATE, durationMonths: Number(loan.months), repaymentPlan: loan.plan, harvestMonths: loan.harvestMonths }),
+    [amount, loan.months, loan.plan, loan.harvestMonths]
+  );
+  const schedule = useMemo(() => previewSchedule(terms), [terms]);
+  const total = Math.round(amount * (1 + (RATE * Number(loan.months)) / 1200));
+  const noHarvestInTerm = loan.plan === 'harvest' && schedule.length === 0;
+
+  const toggleMonth = (m) =>
+    setLoan((s) => {
+      const has = s.harvestMonths.includes(m);
+      const next = has ? s.harvestMonths.filter((x) => x !== m) : [...s.harvestMonths, m].slice(-4);
+      return { ...s, harvestMonths: next.sort((a, b) => a - b) };
+    });
+  const sameMonths = (a, b) => a.length === b.length && a.every((m, i) => m === b[i]);
 
   const setL = (k) => (e) => setLoan((s) => ({ ...s, [k]: e.target.value }));
   const setF = (k) => (e) => setFarm((s) => ({ ...s, [k]: e.target.value }));
@@ -67,6 +72,8 @@ const LoanApplicationForm = () => {
     e.preventDefault();
     if (!(amount >= 1000)) return setError('Enter an amount of at least ₹1,000.');
     if (amount > 1000000) return setError('The most you can apply for is ₹10,00,000.');
+    if (loan.plan === 'harvest' && !loan.harvestMonths.length) return setError('Pick at least one harvest month.');
+    if (noHarvestInTerm) return setError('None of your harvest months fall within this term. Choose a longer term.');
     if (!farm.farmName || !farm.farmType || !farm.farmSize || !farm.state) {
       return setError('Fill in your farm’s name, type, size and state.');
     }
@@ -82,7 +89,13 @@ const LoanApplicationForm = () => {
         },
       });
       const purpose = loan.details.trim() ? `${loan.category}: ${loan.details.trim()}` : loan.category;
-      const { data } = await api.post('/loans', { purpose, amount, durationMonths: Number(loan.months) });
+      const { data } = await api.post('/loans', {
+        purpose,
+        amount,
+        durationMonths: Number(loan.months),
+        repaymentPlan: loan.plan,
+        harvestMonths: loan.plan === 'harvest' ? loan.harvestMonths : [],
+      });
       setDone(data.loan);
       refresh();
     } catch (err) {
@@ -112,6 +125,8 @@ const LoanApplicationForm = () => {
               <dd>{done.durationMonths} months</dd>
               <dt>Total to repay</dt>
               <dd>{formatINR(done.totalRepayable)}</dd>
+              <dt>Repayment</dt>
+              <dd>{planLabel(done)}</dd>
             </dl>
             <Link to="/farmer-dashboard" className="btn btn-primary">Back to dashboard</Link>
           </div>
@@ -210,6 +225,59 @@ const LoanApplicationForm = () => {
 
               <fieldset className="card section" disabled={!verified}>
                 <div>
+                  <h2 className="card-title">When will you repay?</h2>
+                  <p className="caption">Pay a little every month, or pay only after you sell your harvest. Interest is the same either way.</p>
+                </div>
+                <div className="segmented" role="tablist" aria-label="Repayment plan">
+                  <button type="button" role="tab" aria-selected={loan.plan === 'monthly'} onClick={() => setLoan((s) => ({ ...s, plan: 'monthly' }))}>
+                    <CalendarDays size={16} aria-hidden="true" /> Every month
+                  </button>
+                  <button type="button" role="tab" aria-selected={loan.plan === 'harvest'} onClick={() => setLoan((s) => ({ ...s, plan: 'harvest' }))}>
+                    <Wheat size={16} aria-hidden="true" /> At harvest
+                  </button>
+                </div>
+
+                {loan.plan === 'harvest' && (
+                  <>
+                    <div className="season-pick" role="radiogroup" aria-label="Crop season">
+                      {SEASONS.map((season) => (
+                        <button
+                          key={season.key}
+                          type="button"
+                          role="radio"
+                          aria-checked={sameMonths(loan.harvestMonths, season.months)}
+                          className={`season ${sameMonths(loan.harvestMonths, season.months) ? 'is-active' : ''}`}
+                          onClick={() => setLoan((s) => ({ ...s, harvestMonths: season.months }))}
+                        >
+                          <strong>{season.label}</strong>
+                          <span>{season.note}</span>
+                          <span className="season-months">Pay in {season.months.map((m) => MONTHS[m - 1]).join(' + ')}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="field">
+                      <span className="field-label">Or pick your harvest months</span>
+                      <div className="month-grid" role="group" aria-label="Harvest months">
+                        {MONTHS.map((name, i) => (
+                          <button
+                            key={name}
+                            type="button"
+                            aria-pressed={loan.harvestMonths.includes(i + 1)}
+                            className={`chip ${loan.harvestMonths.includes(i + 1) ? 'is-active' : ''}`}
+                            onClick={() => toggleMonth(i + 1)}
+                          >
+                            {name}
+                          </button>
+                        ))}
+                      </div>
+                      <span className="field-hint">Installments fall due at the end of each harvest month. Up to four months.</span>
+                    </div>
+                  </>
+                )}
+              </fieldset>
+
+              <fieldset className="card section" disabled={!verified}>
+                <div>
                   <h2 className="card-title">Your farm</h2>
                   <p className="caption">Lenders see this with your application. Changes are saved to your profile.</p>
                 </div>
@@ -248,19 +316,36 @@ const LoanApplicationForm = () => {
               <div className="summary-amount num">{formatINR(amount)}</div>
               <dl className="kv">
                 <dt>Interest ({RATE}% a year)</dt>
-                <dd>{formatINR(cost.interest)}</dd>
+                <dd>{formatINR(total - amount)}</dd>
                 <dt>Total to repay</dt>
-                <dd>{formatINR(cost.total)}</dd>
+                <dd>{formatINR(total)}</dd>
                 <dt>Term</dt>
                 <dd>{loan.months} months</dd>
               </dl>
-              <div className="summary-monthly">
-                <span>Monthly installment</span>
-                <strong className="num">{formatINR(cost.monthly)}</strong>
-              </div>
-              <p className="caption">
-                Installments start a month after a lender funds the loan, around {formatDate(firstDue)} if funded today.
-              </p>
+              {noHarvestInTerm ? (
+                <Alert tone="warn">None of your harvest months fall within {loan.months} months. Choose a longer term.</Alert>
+              ) : (
+                <>
+                  <div className="summary-monthly">
+                    <span>
+                      {schedule.length} {loan.plan === 'harvest' ? 'harvest' : 'monthly'} installment{schedule.length === 1 ? '' : 's'} of
+                    </span>
+                    <strong className="num">{formatINR(schedule[0]?.amount || 0)}</strong>
+                  </div>
+                  {amount > 0 && (
+                    <ol className="schedule-preview" aria-label="Repayment schedule if funded today">
+                      {schedule.slice(0, 6).map((p, i) => (
+                        <li key={i}>
+                          <span>{formatDate(p.dueDate)}</span>
+                          <span className="num">{formatINR(p.amount)}</span>
+                        </li>
+                      ))}
+                      {schedule.length > 6 && <li className="caption">and {schedule.length - 6} more</li>}
+                    </ol>
+                  )}
+                  <p className="caption">Dates assume a lender funds the loan today. They start from the day it’s fully funded.</p>
+                </>
+              )}
               {error && <Alert tone="error">{error}</Alert>}
               <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={!verified || submitting}>
                 {submitting ? 'Sending…' : 'Send application'}

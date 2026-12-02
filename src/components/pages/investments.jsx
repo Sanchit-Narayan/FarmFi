@@ -7,7 +7,8 @@ import api, { errorMessage } from '../../api/client';
 import { formatINR } from '../../utils/format';
 import '../lender/lender.css';
 
-const FILTERS = ['All', 'Active', 'Completed'];
+const FILTERS = ['All', 'Raising', 'Active', 'Completed'];
+const statusOf = (l) => (l.status === 'Approved' || l.status === 'Funding' ? 'Raising' : l.status);
 
 const InvestmentPage = () => {
   const [data, setData] = useState({ summary: null, loans: [] });
@@ -25,10 +26,10 @@ const InvestmentPage = () => {
 
   const s = data.summary || {};
   const counts = useMemo(
-    () => Object.fromEntries(FILTERS.map((f) => [f, f === 'All' ? data.loans.length : data.loans.filter((l) => l.status === f).length])),
+    () => Object.fromEntries(FILTERS.map((f) => [f, f === 'All' ? data.loans.length : data.loans.filter((l) => statusOf(l) === f).length])),
     [data.loans]
   );
-  const visible = filter === 'All' ? data.loans : data.loans.filter((l) => l.status === filter);
+  const visible = filter === 'All' ? data.loans : data.loans.filter((l) => statusOf(l) === filter);
 
   return (
     <AppShell>
@@ -36,7 +37,7 @@ const InvestmentPage = () => {
         <PageHead
           eyebrow="Lender"
           title="My investments"
-          sub="Every loan you’ve funded, how much has come back, and what’s due next."
+          sub="Every loan you’ve put money into, your share of it, and what has come back."
           actions={<Link to="/browseLoans" className="btn btn-primary">Fund another loan</Link>}
         />
 
@@ -46,7 +47,7 @@ const InvestmentPage = () => {
           <Stat label="Lent so far" value={formatINR(s.totalInvested)} loading={loading} />
           <Stat label="Repaid to you" tone="accent" value={formatINR(s.totalRepaid)} loading={loading} />
           <Stat label="Still to come back" value={formatINR(s.outstanding)} loading={loading} />
-          <Stat label="Active loans" value={s.activeCount ?? 0} loading={loading} />
+          <Stat label="Active loans" value={s.activeCount ?? 0} note={s.raisingCount ? `${s.raisingCount} still raising` : undefined} loading={loading} />
         </div>
 
         <section className="section">

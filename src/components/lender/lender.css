@@ -2,7 +2,6 @@
 .offer-head { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .offer-name { font-weight: 700; display: flex; align-items: center; gap: 6px; }
 .offer-verified { color: var(--leaf); flex: none; }
-.offer-id { margin-left: auto; font-size: var(--text-xs); color: var(--ink-3); align-self: flex-start; }
 .offer-purpose { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 650; margin: 0; overflow-wrap: anywhere; }
 .offer-amount { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .offer-amount > .num { font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 750; line-height: 1; }
@@ -26,3 +25,6 @@
   background: var(--leaf-soft); color: var(--forest); font-weight: 650; font-size: var(--text-sm);
   white-space: nowrap;
 }
+.offer-head .score-badge { margin-left: auto; align-self: flex-start; }
+.offer-mine { margin: 0; }
+.offer-confirm .field-label { font-size: var(--text-sm); }

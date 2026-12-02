@@ -22,6 +22,7 @@ import Loan from "./models/Loan.js";
 import Payment from "./models/Payment.js";
 import Wallet from "./models/Wallet.js";
 import Transaction from "./models/Transaction.js";
+import Investment from "./models/Investment.js";
 import { buildSchedule, totalRepayableFor } from "./services/repayments.js";
 import { KYC_UPLOAD_DIR } from "./config/paths.js";
 
@@ -83,7 +84,7 @@ const main = async () => {
 
   if (reset) {
     await Promise.all(
-      [User, Farmer, Lender, Loan, Payment, Wallet, Transaction].map((m) =>
+      [User, Farmer, Lender, Loan, Payment, Wallet, Transaction, Investment].map((m) =>
         m.deleteMany({})
       )
     );
@@ -182,8 +183,8 @@ const main = async () => {
       email: priya.email,
       phone: "9876500004",
       verificationStatus: "Verified",
-      totalAmountLent: 210000,
-      activeInvestments: 1
+      totalAmountLent: 290000,
+      activeInvestments: 2
     },
     {
       userId: vikram._id,
@@ -219,12 +220,14 @@ const main = async () => {
   activeFundedAt.setMonth(activeFundedAt.getMonth() - 4);
   const completedFundedAt = monthsFromNow(-9);
 
-  const [activeLoan, completedLoan] = await Loan.create([
+  const [activeLoan, completedLoan, sharedLoan] = await Loan.create([
     priced({
       loanId: "FL0001",
       farmerId: raviF._id,
       lenderId: priyaL._id,
       fundedBy: [priya._id],
+      fundedAmount: 150000,
+      lenderCount: 1,
       purpose: "Seeds and fertiliser for rabi wheat",
       amount: 150000,
       durationMonths: 12,
@@ -239,6 +242,8 @@ const main = async () => {
       farmerId: raviF._id,
       lenderId: priyaL._id,
       fundedBy: [priya._id],
+      fundedAmount: 60000,
+      lenderCount: 1,
       purpose: "Drip irrigation kit",
       amount: 60000,
       durationMonths: 6,
@@ -255,7 +260,15 @@ const main = async () => {
       purpose: "Polyhouse for off-season vegetables",
       amount: 200000,
       durationMonths: 24,
+      // Repaid after the March and October vegetable harvests
+      repaymentPlan: "harvest",
+      harvestMonths: [3, 10],
       dueDate: monthsFromNow(24),
+      // Priya has put in ₹80,000; ₹1,20,000 is still needed
+      lenderId: priyaL._id,
+      fundedBy: [priya._id],
+      fundedAmount: 80000,
+      lenderCount: 1,
       status: "Approved",
       approvedBy: admin._id,
       approvedAt: new Date()
@@ -285,6 +298,10 @@ const main = async () => {
   raviF.totalBorrowed = 210000;
   raviF.activeLoanCount = 1;
   await raviF.save();
+
+  // Ravi has been with FarmFi for a year (counts towards his credit score)
+  await Farmer.collection.updateOne({ _id: raviF._id }, { $set: { createdAt: monthsFromNow(-12) } });
+  await Farmer.collection.updateOne({ _id: meenaF._id }, { $set: { createdAt: monthsFromNow(-3) } });
 
   /* --------------------------- Payments -------------------------- */
   // Full monthly schedules for the funded loans; the first `paidCount`
@@ -320,6 +337,13 @@ const main = async () => {
   completedLoan.dueDate = monthsFromNow(-3);
   await Promise.all([activeLoan.save(), completedLoan.save()]);
 
+  /* ------------------------- Lender shares ----------------------- */
+  await Investment.create([
+    { loanId: activeLoan._id, lenderId: priyaL._id, lenderUserId: priya._id, amount: 150000, repaid: paidOnActive, status: "Active" },
+    { loanId: completedLoan._id, lenderId: priyaL._id, lenderUserId: priya._id, amount: 60000, repaid: completedLoan.totalRepayable, status: "Completed" },
+    { loanId: sharedLoan._id, lenderId: priyaL._id, lenderUserId: priya._id, amount: 80000, status: "Committed" }
+  ]);
+
   /* ------------------------- Transactions ------------------------ */
   const tx = (user, type, amount, loan, note, date, transactionRef) => ({
     userId: user._id,
@@ -351,6 +375,7 @@ const main = async () => {
     tx(ravi, "Disbursement", 150000, activeLoan, "Loan FL0001 disbursed", activeFundedAt),
     tx(priya, "Investment", 60000, completedLoan, "Funded loan FL0002", completedFundedAt),
     tx(ravi, "Disbursement", 60000, completedLoan, "Loan FL0002 disbursed", completedFundedAt),
+    tx(priya, "Investment", 80000, sharedLoan, "Funded ₹80,000 of loan FL0003", daysFromNow(-1)),
     ...repaymentTx,
     { ...tx(vikram, "Deposit", 500000, null, "Added via Bank Transfer", monthsFromNow(-1)), paymentMethod: "Bank Transfer" }
   ]);
@@ -359,10 +384,10 @@ const main = async () => {
   console.table([
     { username: "admin", role: "Admin", notes: "Reviews KYC and loans" },
     { username: "ravi", role: "Farmer", notes: "1 active loan with an overdue installment, 1 repaid loan" },
-    { username: "meena", role: "Farmer", notes: "KYC verified, loans pending / approved / rejected" },
+    { username: "meena", role: "Farmer", notes: "Harvest-repaid loan 40% funded, plus pending / rejected" },
     { username: "arjun", role: "Farmer", notes: "KYC waiting for admin review" },
-    { username: "priya", role: "Lender", notes: "Funded Ravi's loans and receives his repayments" },
-    { username: "vikram", role: "Lender", notes: "New lender with ₹5,00,000 to invest" }
+    { username: "priya", role: "Lender", notes: "Funded Ravi's loans; ₹80,000 into Meena's FL0003" },
+    { username: "vikram", role: "Lender", notes: "₹5,00,000 to invest; can fund the rest of FL0003" }
   ]);
 
   await mongoose.disconnect();

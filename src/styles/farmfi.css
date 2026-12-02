@@ -826,3 +826,46 @@ fieldset > legend.card-title + * {
   .toolbar-end { margin-left: 0; }
   .toolbar .ledger-search { flex: 1 1 100%; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Farm credit score                                                   */
+/* ------------------------------------------------------------------ */
+.score-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px 3px 4px; border-radius: 999px;
+  font-size: var(--text-xs); font-weight: 650; white-space: nowrap;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2);
+}
+.score-badge .num {
+  padding: 2px 7px; border-radius: 999px; color: #fff; font-size: var(--text-xs);
+}
+.score-badge.is-great .num { background: var(--leaf); }
+.score-badge.is-good .num { background: #5a9a3c; }
+.score-badge.is-fair .num { background: var(--turmeric); }
+.score-badge.is-low .num { background: var(--clay); }
+
+.score-gauge { position: relative; max-width: 100%; margin-inline: auto; }
+.score-gauge svg { display: block; width: 100%; height: auto; }
+.score-track, .score-fill { fill: none; stroke-width: 16; stroke-linecap: round; }
+.score-track { stroke: var(--line); }
+.score-fill { transition: stroke-dasharray 0.6s ease; }
+.score-gauge.is-great .score-fill { stroke: var(--leaf); }
+.score-gauge.is-good .score-fill { stroke: #5a9a3c; }
+.score-gauge.is-fair .score-fill { stroke: var(--turmeric); }
+.score-gauge.is-low .score-fill { stroke: var(--clay); }
+.score-gauge-text {
+  position: absolute; inset: auto 0 14% 0; display: grid; justify-items: center; line-height: 1.05;
+}
+.score-gauge-value { font-family: var(--font-display); font-size: 2.6rem; font-weight: 750; color: var(--ink); }
+.score-gauge-band { font-weight: 650; color: var(--ink-2); font-size: var(--text-sm); }
+.score-gauge-scale { display: flex; justify-content: space-between; padding: 2px 6% 0; }
+
+.score-factors { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.score-factors li { display: grid; gap: 4px; }
+.score-factor-top { display: flex; justify-content: space-between; gap: 8px; }
+.score-factor-bar { height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.score-factor-bar span { display: block; height: 100%; background: var(--forest); border-radius: inherit; }
+
+/* Funding progress (several lenders) */
+.offer-raised { display: grid; gap: 6px; }
+.offer-raised-text { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

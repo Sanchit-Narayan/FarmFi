@@ -5,6 +5,7 @@ import AppShell from '../ui/AppShell';
 import { Alert, Empty, PageHead, Skeleton, Stat } from '../ui';
 import KycBanner from '../farmer/KycBanner';
 import LoanCard from '../farmer/LoanCard';
+import { ScoreFactors, ScoreGauge } from '../ui/CreditScore';
 import api, { errorMessage } from '../../api/client';
 import { useAuth } from '../../auth/authContext';
 import { formatDate, formatINR } from '../../utils/format';
@@ -20,7 +21,7 @@ const ORDER = { Active: 0, Approved: 1, Funding: 1, Pending: 2, Completed: 3, Re
 
 function FarmerDashboard() {
   const { profile } = useAuth();
-  const [data, setData] = useState({ dashboard: null, loans: [], kyc: null });
+  const [data, setData] = useState({ dashboard: null, loans: [], kyc: null, score: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -29,12 +30,18 @@ function FarmerDashboard() {
     if (!quiet) setLoading(true);
     setError('');
     try {
-      const [dash, loans, kyc] = await Promise.all([
+      const [dash, loans, kyc, score] = await Promise.all([
         api.get('/dashboard/farmer'),
         api.get('/loans/my-loans'),
         api.get('/kyc/me'),
+        api.get('/farmers/me/credit-score').catch(() => null),
       ]);
-      setData({ dashboard: dash.data.dashboard, loans: loans.data.loans, kyc: kyc.data.kyc });
+      setData({
+        dashboard: dash.data.dashboard,
+        loans: loans.data.loans,
+        kyc: kyc.data.kyc,
+        score: score?.data?.creditScore || null,
+      });
     } catch (err) {
       setError(errorMessage(err, 'Could not load your dashboard.'));
     } finally {
@@ -53,7 +60,7 @@ function FarmerDashboard() {
     return result;
   };
 
-  const { dashboard, loans, kyc } = data;
+  const { dashboard, loans, kyc, score } = data;
   const canApply = kyc?.kycStatus === 'Verified';
   const wallet = dashboard?.walletBalance || 0;
   const active = loans.filter((l) => l.status === 'Active');
@@ -146,6 +153,19 @@ function FarmerDashboard() {
             </div>
           )}
         </section>
+
+        {score && (
+          <section className="card score-card" aria-labelledby="score-title">
+            <div className="score-card-main">
+              <h2 id="score-title" className="card-title">Farm credit score</h2>
+              <ScoreGauge score={score} />
+              <p className="caption">
+                Lenders see this score next to your loan requests. Paying on time and finishing loans raise it.
+              </p>
+            </div>
+            <ScoreFactors factors={score.factors} />
+          </section>
+        )}
       </div>
     </AppShell>
   );

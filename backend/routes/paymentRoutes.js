@@ -71,7 +71,7 @@ router.get("/", requireAdmin, async (req, res) => {
       Payment.find(filter)
         .populate({
           path: "loanId",
-          select: "loanId purpose lenderId",
+          select: "loanId purpose lenderId lenderCount",
           populate: { path: "lenderId", select: "fullName" }
         })
         .populate("farmerId", "fullName phone")
