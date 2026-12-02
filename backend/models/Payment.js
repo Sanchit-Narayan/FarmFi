@@ -15,6 +15,9 @@ mongoose.Schema.Types.ObjectId,
 ref:"Farmer"
 },
 
+// 1-based position in the loan's repayment schedule
+installmentNumber:Number,
+
 amount:{
 type:Number,
 required:true
@@ -31,8 +34,11 @@ paymentMethod:String,
 
 transactionRef:String,
 
+// Pending -> Overdue (past its due date) -> Paid
 status:{
 type:String,
+enum:["Pending","Overdue","Processing","Paid"],
+default:"Pending",
 index:true
 },
 

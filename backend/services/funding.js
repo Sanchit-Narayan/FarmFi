@@ -2,6 +2,8 @@ import Loan from "../models/Loan.js";
 import Farmer from "../models/Farmer.js";
 import Lender from "../models/Lender.js";
 import Transaction from "../models/Transaction.js";
+import Payment from "../models/Payment.js";
+import { buildSchedule, totalRepayableFor } from "./repayments.js";
 import { credit, debitIfEnough } from "./wallets.js";
 
 export class FundingError extends Error {
@@ -24,7 +26,8 @@ export class FundingError extends Error {
 |   1. Claim the loan (Approved -> Funding) so nobody else can fund it
 |   2. Debit the lender, only if their balance covers it
 |   3. Credit the farmer
-|   4. Mark the loan Active and record transactions and totals
+|   4. Mark the loan Active, create its repayment schedule, and record
+|      transactions and totals
 */
 export const fundLoan = async ({ loanId, lenderUserId }) => {
   const lender = await Lender.findOne({ userId: lenderUserId });
@@ -76,17 +79,32 @@ export const fundLoan = async ({ loanId, lenderUserId }) => {
     throw err;
   }
 
-  // 4. Activate and record
+  // 4. Activate, and create the monthly repayment schedule
   try {
+    const fundedAt = new Date();
+    const totalRepayable = totalRepayableFor(loan);
     loan.status = "Active";
     loan.fundedBy = [lenderUserId];
-    loan.fundedAt = new Date();
+    loan.fundedAt = fundedAt;
     loan.repaymentStatus = "On Track";
+    loan.totalRepayable = totalRepayable;
+    loan.remainingBalance = totalRepayable;
+    const installments = buildSchedule(loan, fundedAt);
+    loan.dueDate = installments.at(-1).dueDate;
+    await Payment.deleteMany({ loanId: loan._id });
+    await Payment.insertMany(installments);
     await loan.save();
   } catch (err) {
+    await Payment.deleteMany({ loanId: loan._id }).catch(() => {});
     await credit(farmer.userId, -loan.amount);
     await credit(lenderUserId, loan.amount);
-    await releaseClaim();
+    await Loan.updateOne(
+      { _id: loan._id },
+      {
+        $set: { status: "Approved" },
+        $unset: { lenderId: "", fundedBy: "", fundedAt: "", repaymentStatus: "" }
+      }
+    );
     throw err;
   }
 

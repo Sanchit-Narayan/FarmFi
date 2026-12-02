@@ -30,6 +30,10 @@ type:Number,
 required:true
 },
 
+// Principal plus simple interest for the full term
+totalRepayable:Number,
+
+// What is still owed, out of totalRepayable
 remainingBalance:Number,
 
 interestRate:Number,

@@ -12,6 +12,7 @@ const Sidebar = () => {
     { icon: '📊', label: 'Dashboard', path: '/admin-dashboard' },
     { icon: '👁️', label: 'KYC Reviews', path: '/kyc-reviews' },
     { icon: '📋', label: 'Loan Requests', path: '/loan-requests' },
+    { icon: '💳', label: 'Payments', path: '/payments-admin' },
   ];
 
   const handleNavigation = (path) => {

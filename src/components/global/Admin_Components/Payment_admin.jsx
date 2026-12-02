@@ -1,64 +1,44 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
+import { formatINR } from '../../../utils/format';
 import './Payment_admin.css';
 
-const PaymentItem = ({ name, amount, status, avatar, statusIcon, statusColor }) => {
-  return (
-    <div className="payment-item">
-      <div className="payment-left">
-        <div className="payment-avatar">{avatar}</div>
-        <div>
-          <div className="payment-name">{name}</div>
-          <div className="payment-details">{amount} - {status}</div>
-        </div>
-      </div>
-      <div
-        className="payment-status"
-        style={{ backgroundColor: statusColor }}
-      >
-        {statusIcon}
+const DAY = 24 * 60 * 60 * 1000;
+
+const daysBetween = (a, b) => Math.max(0, Math.round((a - b) / DAY));
+
+const PaymentItem = ({ name, detail, icon, color }) => (
+  <div className="payment-item">
+    <div className="payment-left">
+      <div className="payment-avatar">👤</div>
+      <div>
+        <div className="payment-name">{name}</div>
+        <div className="payment-details">{detail}</div>
       </div>
     </div>
-  );
+    <div className="payment-status" style={{ backgroundColor: color }}>
+      {icon}
+    </div>
+  </div>
+);
+
+const relativeDay = (date) => {
+  const days = daysBetween(Date.now(), new Date(date));
+  if (days === 0) return 'today';
+  if (days === 1) return 'yesterday';
+  return `${days} days ago`;
 };
 
-const Payments = () => {
-  const overduePayments = [
-    {
-      name: 'Michael Chen',
-      amount: '$850',
-      status: '15 days overdue',
-      avatar: '👨',
-      statusIcon: '⚠️',
-      statusColor: '#ef4444'
-    },
-    {
-      name: 'Ahmed Hassan',
-      amount: '$1,200',
-      status: '5 days overdue',
-      avatar: '👨',
-      statusIcon: '⚠️',
-      statusColor: '#f59e0b'
-    }
-  ];
-
-  const recentPayments = [
-    {
-      name: 'Sarah Johnson',
-      amount: '$500',
-      status: 'Paid today',
-      avatar: '👩',
-      statusIcon: '✓',
-      statusColor: '#10b981'
-    },
-    {
-      name: 'Ana Garcia',
-      amount: '$750',
-      status: 'Paid yesterday',
-      avatar: '👩',
-      statusIcon: '✓',
-      statusColor: '#10b981'
-    }
-  ];
+// Overdue installments and latest repayments, from GET /api/payments
+const Payments = ({ payments = [] }) => {
+  const overdue = payments
+    .filter((p) => p.status === 'Overdue')
+    .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
+    .slice(0, 5);
+  const recent = payments
+    .filter((p) => p.status === 'Paid')
+    .sort((a, b) => new Date(b.paidAt) - new Date(a.paidAt))
+    .slice(0, 5);
 
   return (
     <div className="payments-container">
@@ -67,17 +47,19 @@ const Payments = () => {
           <h3>Overdue Payments</h3>
         </div>
         <div className="payment-body">
-          {overduePayments.map((payment, index) => (
-            <PaymentItem
-              key={index}
-              name={payment.name}
-              amount={payment.amount}
-              status={payment.status}
-              avatar={payment.avatar}
-              statusIcon={payment.statusIcon}
-              statusColor={payment.statusColor}
-            />
-          ))}
+          {overdue.length === 0 && <p className="payment-empty">Nothing overdue. 🎉</p>}
+          {overdue.map((p) => {
+            const late = daysBetween(Date.now(), new Date(p.dueDate));
+            return (
+              <PaymentItem
+                key={p._id}
+                name={p.farmerId?.fullName || 'Unknown farmer'}
+                detail={`${formatINR(p.amount)} · ${p.loanId?.loanId || ''} · ${late} day${late === 1 ? '' : 's'} overdue`}
+                icon="⚠️"
+                color={late > 14 ? '#ef4444' : '#f59e0b'}
+              />
+            );
+          })}
         </div>
       </div>
 
@@ -86,17 +68,19 @@ const Payments = () => {
           <h3>Recent Repayments</h3>
         </div>
         <div className="payment-body">
-          {recentPayments.map((payment, index) => (
+          {recent.length === 0 && <p className="payment-empty">No repayments yet.</p>}
+          {recent.map((p) => (
             <PaymentItem
-              key={index}
-              name={payment.name}
-              amount={payment.amount}
-              status={payment.status}
-              avatar={payment.avatar}
-              statusIcon={payment.statusIcon}
-              statusColor={payment.statusColor}
+              key={p._id}
+              name={p.farmerId?.fullName || 'Unknown farmer'}
+              detail={`${formatINR(p.amount)} · ${p.loanId?.loanId || ''} · paid ${relativeDay(p.paidAt)}`}
+              icon="✓"
+              color="#10b981"
             />
           ))}
+          <Link to="/payments-admin" className="payment-view-all">
+            View all payments →
+          </Link>
         </div>
       </div>
     </div>
