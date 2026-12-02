@@ -6,6 +6,7 @@ import { createApp } from "./app.js";
 import Farmer from "./models/Farmer.js";
 import Payment from "./models/Payment.js";
 import { refreshOverdue } from "./services/repayments.js";
+import { activateFullyFunded } from "./services/funding.js";
 
 dotenv.config();
 
@@ -54,8 +55,11 @@ const onConnected = () => {
   );
 
   // Flag installments that have gone past their due date, now and hourly
-  const flagOverdue = () =>
+  // and pay out any fully funded loan whose activation was interrupted
+  const flagOverdue = () => {
     refreshOverdue().catch((err) => console.error("Overdue check failed:", err.message));
+    activateFullyFunded().catch((err) => console.error("Activation sweep failed:", err.message));
+  };
   flagOverdue();
   setInterval(flagOverdue, 60 * 60 * 1000).unref();
 };

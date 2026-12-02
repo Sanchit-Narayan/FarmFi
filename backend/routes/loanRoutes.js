@@ -5,9 +5,17 @@ import Loan from "../models/Loan.js";
 import Farmer from "../models/Farmer.js";
 import Lender from "../models/Lender.js";
 import Payment from "../models/Payment.js";
+import Investment from "../models/Investment.js";
 import { requireAdmin, requireAuth, requireRole } from "../middleware/auth.js";
-import { FundingError, fundLoan } from "../services/funding.js";
-import { RepaymentError, payNextInstallment, refreshOverdue, totalRepayableFor } from "../services/repayments.js";
+import { FundingError, MIN_SHARE, fundLoan, refundCommitted } from "../services/funding.js";
+import {
+  RepaymentError,
+  payNextInstallment,
+  refreshOverdue,
+  totalRepayableFor
+} from "../services/repayments.js";
+import { creditScoresFor } from "../services/creditScore.js";
+import { investmentsFor } from "../services/investments.js";
 
 const router = express.Router();
 
@@ -20,9 +28,9 @@ router.param("id", (req, res, next, id) =>
 |--------------------------------------------------------------------------
 | LOAN LIFECYCLE
 |--------------------------------------------------------------------------
-| Pending  -> (admin approves)  -> Approved -> (lender funds) -> Active
+| Pending  -> (admin approves)  -> Approved -> (lenders fund it in full) -> Active
 | Active   -> (farmer pays every monthly installment) -> Completed
-| Pending | Approved -> (admin rejects) -> Rejected
+| Pending | Approved -> (admin rejects) -> Rejected (any money raised is refunded)
 */
 
 // Annual interest rate (%) applied to new applications
@@ -42,6 +50,15 @@ const generateLoanId = async () => {
   return `FL${String(next).padStart(4, "0")}`;
 };
 
+/** Attach each farmer's credit score to a list of loans (farmerId populated). */
+const withScores = async (loans) => {
+  const plain = loans.map((l) => (l.toObject ? l.toObject() : l));
+  const scores = await creditScoresFor(plain.map((l) => l.farmerId).filter((f) => f?._id));
+  return plain.map((l) => ({ ...l, creditScore: scores.get(String(l.farmerId?._id)) || null }));
+};
+
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 const fail = (res, status, message) =>
   res.status(status).json({ success: false, message });
 
@@ -54,7 +71,8 @@ const serverError = (res, message) => (error) => {
 |--------------------------------------------------------------------------
 | APPLY FOR LOAN (Farmer, KYC verified)
 |--------------------------------------------------------------------------
-| POST /api/loans   { purpose, amount, durationMonths }
+| POST /api/loans   { purpose, amount, durationMonths, repaymentPlan?, harvestMonths? }
+| repaymentPlan "harvest" pays only in the chosen harvest months (1-12).
 */
 router.post("/", requireRole("Farmer"), async (req, res) => {
   try {
@@ -68,6 +86,29 @@ router.post("/", requireRole("Farmer"), async (req, res) => {
     }
     if (!Number.isInteger(durationMonths) || durationMonths < 1 || durationMonths > 60) {
       return fail(res, 400, "Repayment period must be between 1 and 60 months");
+    }
+
+    const repaymentPlan = req.body.repaymentPlan === "harvest" ? "harvest" : "monthly";
+    let harvestMonths = [];
+    if (repaymentPlan === "harvest") {
+      harvestMonths = [...new Set((req.body.harvestMonths || []).map(Number))].sort((a, b) => a - b);
+      if (!harvestMonths.length || harvestMonths.some((m) => !Number.isInteger(m) || m < 1 || m > 12)) {
+        return fail(res, 400, "Pick at least one harvest month");
+      }
+      if (harvestMonths.length > 4) return fail(res, 400, "Pick up to four harvest months");
+      const covers = Array.from({ length: durationMonths }, (_, i) => {
+        const d = new Date();
+        d.setDate(1);
+        d.setMonth(d.getMonth() + i + 1);
+        return d.getMonth() + 1;
+      }).some((m) => harvestMonths.includes(m));
+      if (!covers) {
+        return fail(
+          res,
+          400,
+          `No ${harvestMonths.map((m) => MONTH_NAMES[m - 1]).join(" or ")} harvest falls within ${durationMonths} months. Choose a longer term.`
+        );
+      }
     }
 
     const farmer = await Farmer.findOne({ userId: req.session.user.id });
@@ -91,6 +132,8 @@ router.post("/", requireRole("Farmer"), async (req, res) => {
       remainingBalance: totalRepayable,
       interestRate: DEFAULT_INTEREST_RATE,
       durationMonths,
+      repaymentPlan,
+      harvestMonths,
       dueDate,
       status: "Pending"
     });
@@ -153,10 +196,24 @@ router.get("/my-loans", requireRole("Farmer"), async (req, res) => {
 */
 router.get("/available", requireRole("Lender"), async (req, res) => {
   try {
-    const loans = await Loan.find({ status: "Approved" })
-      .populate("farmerId", FARMER_CARD)
-      .sort({ approvedAt: -1, createdAt: -1 });
-    res.status(200).json({ success: true, count: loans.length, loans });
+    const lender = await Lender.findOne({ userId: req.session.user.id }).select("_id");
+    const loans = await Loan.find({ status: "Approved", $expr: { $lt: [{ $ifNull: ["$fundedAmount", 0] }, "$amount"] } })
+      .populate("farmerId", `${FARMER_CARD} createdAt`)
+      .sort({ approvedAt: -1, createdAt: -1 })
+      .lean();
+
+    const mine = lender
+      ? await Investment.find({ lenderId: lender._id, loanId: { $in: loans.map((l) => l._id) } }).lean()
+      : [];
+    const myShare = new Map(mine.map((i) => [String(i.loanId), i.amount]));
+
+    const scored = await withScores(loans);
+    res.status(200).json({
+      success: true,
+      count: loans.length,
+      minShare: MIN_SHARE,
+      loans: scored.map((l) => ({ ...l, myShare: myShare.get(String(l._id)) || 0 }))
+    });
   } catch (error) {
     serverError(res, "Failed to fetch available loans")(error);
   }
@@ -174,7 +231,14 @@ router.get("/my-investments", requireRole("Lender"), async (req, res) => {
     const lender = await Lender.findOne({ userId: req.session.user.id });
     if (!lender) return fail(res, 404, "Lender profile not found");
 
-    const loans = await Loan.find({ lenderId: lender._id })
+    // Loans from before shared funding have no share record yet
+    const legacy = await Loan.find({ lenderId: lender._id, status: { $in: ["Active", "Completed"] } });
+    await Promise.all(legacy.map((l) => investmentsFor(l)));
+
+    const shares = await Investment.find({ lenderId: lender._id, status: { $ne: "Refunded" } }).lean();
+    const shareByLoan = new Map(shares.map((i) => [String(i.loanId), i]));
+
+    const loans = await Loan.find({ _id: { $in: shares.map((i) => i.loanId) } })
       .populate("farmerId", FARMER_CARD)
       .sort({ fundedAt: -1, createdAt: -1 })
       .lean();
@@ -195,24 +259,31 @@ router.get("/my-investments", requireRole("Lender"), async (req, res) => {
     ]);
     const nextByLoan = new Map(nextPayments.map((p) => [String(p._id), p]));
 
+    // Amounts below are this lender's share, not the whole loan
     const withProgress = loans.map((l) => {
-      const total = l.totalRepayable || l.amount || 0;
-      const repaid = Math.max(0, total - (l.remainingBalance ?? total));
+      const share = shareByLoan.get(String(l._id));
+      const fraction = l.amount ? share.amount / l.amount : 0;
+      const myTotal = Math.round((l.totalRepayable || l.amount) * fraction);
+      const next = nextByLoan.get(String(l._id));
       return {
         ...l,
-        amountRepaid: repaid,
-        repaidPercent: total ? Math.round((repaid / total) * 100) : 0,
-        nextPayment: nextByLoan.get(String(l._id)) || null
+        myShare: share.amount,
+        mySharePercent: Math.round(fraction * 100),
+        myExpected: myTotal,
+        amountRepaid: share.repaid || 0,
+        repaidPercent: myTotal ? Math.min(100, Math.round(((share.repaid || 0) / myTotal) * 100)) : 0,
+        nextPayment: next ? { ...next, myAmount: Math.round(next.amount * fraction) } : null
       };
     });
 
     const active = withProgress.filter((l) => l.status === "Active");
     const summary = {
-      totalInvested: withProgress.reduce((s, l) => s + (l.amount || 0), 0),
+      totalInvested: withProgress.reduce((s, l) => s + l.myShare, 0),
       totalRepaid: withProgress.reduce((s, l) => s + l.amountRepaid, 0),
       activeCount: active.length,
+      raisingCount: withProgress.filter((l) => l.status === "Approved").length,
       completedCount: withProgress.filter((l) => l.status === "Completed").length,
-      outstanding: active.reduce((s, l) => s + (l.remainingBalance || 0), 0),
+      outstanding: active.reduce((s, l) => s + Math.max(0, l.myExpected - l.amountRepaid), 0),
       averageRate: withProgress.length
         ? withProgress.reduce((s, l) => s + (l.interestRate || 0), 0) / withProgress.length
         : 0
@@ -237,9 +308,10 @@ router.get("/", requireAdmin, async (req, res) => {
 
     const [loans, countRows] = await Promise.all([
       Loan.find(filter)
-        .populate("farmerId", `${FARMER_CARD} email phone`)
+        .populate("farmerId", `${FARMER_CARD} email phone createdAt`)
         .populate("lenderId", "fullName")
-        .sort({ createdAt: -1 }),
+        .sort({ createdAt: -1 })
+        .then(withScores),
       Loan.aggregate([
         { $group: { _id: "$status", count: { $sum: 1 }, amount: { $sum: "$amount" } } }
       ])
@@ -272,16 +344,32 @@ router.get("/:id", requireAuth, async (req, res) => {
     if (!loan) return fail(res, 404, "Loan not found");
 
     const { role, id } = req.session.user;
+    const shares = await investmentsFor(loan);
     const allowed =
       role === "Admin" ||
       (role === "Farmer" && String(loan.farmerId?.userId) === String(id)) ||
       (role === "Lender" &&
-        (loan.status === "Approved" || String(loan.lenderId?.userId) === String(id)));
+        (loan.status === "Approved" || shares.some((s) => String(s.lenderUserId) === String(id))));
     if (!allowed) return fail(res, 403, "Not allowed");
 
     await refreshOverdue();
-    const payments = await Payment.find({ loanId: loan._id }).sort({ dueDate: 1 });
-    res.status(200).json({ success: true, loan, payments });
+    const [payments, lenders] = await Promise.all([
+      Payment.find({ loanId: loan._id }).sort({ dueDate: 1 }),
+      Lender.find({ _id: { $in: shares.map((s) => s.lenderId) } }).select("fullName").lean()
+    ]);
+    const nameOf = new Map(lenders.map((l) => [String(l._id), l.fullName]));
+    const [scored] = await withScores([loan]);
+    res.status(200).json({
+      success: true,
+      loan: scored,
+      payments,
+      lenders: shares.map((s) => ({
+        name: nameOf.get(String(s.lenderId)) || "Lender",
+        amount: s.amount,
+        repaid: s.repaid,
+        status: s.status
+      }))
+    });
   } catch (error) {
     serverError(res, "Failed to fetch loan")(error);
   }
@@ -319,7 +407,7 @@ router.patch("/:id/reject", requireAdmin, async (req, res) => {
     const reason = req.body?.reason?.trim();
     if (!reason) return fail(res, 400, "Give a reason for rejecting");
 
-    const loan = await Loan.findOneAndUpdate(
+    let loan = await Loan.findOneAndUpdate(
       { _id: req.params.id, status: { $in: ["Pending", "Approved"] } },
       { $set: { status: "Rejected", rejectionReason: reason } },
       { new: true }
@@ -332,7 +420,16 @@ router.patch("/:id/reject", requireAdmin, async (req, res) => {
         exists ? "Only pending or approved (unfunded) loans can be rejected" : "Loan not found"
       );
     }
-    res.status(200).json({ success: true, message: "Loan rejected", loan });
+    // Give back anything lenders already put in
+    const refunded = await refundCommitted(loan);
+    if (refunded) loan = await Loan.findById(loan._id);
+    res.status(200).json({
+      success: true,
+      message: refunded
+        ? `Loan rejected. ${refunded} lender${refunded === 1 ? "" : "s"} refunded.`
+        : "Loan rejected",
+      loan
+    });
   } catch (error) {
     serverError(res, "Failed to reject loan")(error);
   }
@@ -342,21 +439,27 @@ router.patch("/:id/reject", requireAdmin, async (req, res) => {
 |--------------------------------------------------------------------------
 | FUND A LOAN (Lender)
 |--------------------------------------------------------------------------
-| POST /api/loans/:id/fund
-| Moves the full amount from the lender's wallet to the farmer's wallet
-| and activates the loan. See services/funding.js.
+| POST /api/loans/:id/fund   { amount? }
+| Funds all of what's left, or `amount` of it. Several lenders can share a
+| loan; once it is fully raised the farmer is paid. See services/funding.js.
 */
 router.post("/:id/fund", requireRole("Lender"), async (req, res) => {
   try {
-    const { loan, walletBalance } = await fundLoan({
+    const result = await fundLoan({
       loanId: req.params.id,
-      lenderUserId: req.session.user.id
+      lenderUserId: req.session.user.id,
+      amount: req.body?.amount
     });
+    const { loan, activated, share } = result;
+    const left = Math.max(0, loan.amount - (loan.fundedAmount || 0));
     res.status(200).json({
       success: true,
-      message: `Loan ${loan.loanId} funded. The money is in the farmer's wallet.`,
-      loan,
-      walletBalance
+      message: activated
+        ? (loan.lenderCount || 1) > 1
+          ? `Loan ${loan.loanId} is fully funded by ${loan.lenderCount} lenders. The money is in the farmer's wallet.`
+          : `Loan ${loan.loanId} funded. The money is in the farmer's wallet.`
+        : `You put ₹${share.toLocaleString("en-IN")} into ${loan.loanId}. ₹${left.toLocaleString("en-IN")} is still needed; the farmer is paid once it's fully funded.`,
+      ...result
     });
   } catch (error) {
     if (error instanceof FundingError) return fail(res, error.status, error.message);

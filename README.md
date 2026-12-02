@@ -6,18 +6,20 @@ FarmFi is a comprehensive farming finance platform built with the MERN stack (Mo
 
 ### For Farmers
 - **KYC verification**: upload ID and farm ownership documents; see the review result and any rejection reason.
-- **Loan applications**: apply once verified; see the interest and total to repay up front.
+- **Loan applications**: apply once verified; see the interest, total to repay and the full installment schedule up front.
+- **Repay at harvest**: instead of every month, pay only in your harvest months (Rabi, Kharif, both, or any months you pick). Interest is the same either way.
+- **Farm credit score** (300–900): built from KYC, repayment record, loans repaid, farm details, current borrowing and time on FarmFi, with every factor shown.
 - **Dashboard**: every loan's stage, the next installment, overdue warnings, and one-click repayment.
 - **Wallet**: receive loan money, add or withdraw money (simulated), full transaction history.
 
 ### For Lenders
-- **Browse loans**: approved loans with the farmer's verified profile and the interest you would earn.
-- **Fund a loan** from your wallet in one step.
-- **Investments**: repayment progress, money repaid to you, and what is still outstanding.
+- **Browse loans**: approved loans with the farmer's verified profile, credit score, repayment plan and how much is already raised.
+- **Fund all or part of a loan** from ₹1,000. Several lenders can share one loan; the farmer is paid once it is fully funded, and each repayment is split between lenders by their share.
+- **Investments**: your share of each loan, what has come back to you, and what is still raising.
 
 ### For Admins
 - **KYC reviews**: open documents, verify or reject with a reason.
-- **Loan requests**: approve or reject applications.
+- **Loan requests**: approve or reject applications, with each farmer's credit score. Rejecting a part-funded loan refunds every lender.
 - **Payments**: overdue installments, what's due soon, and what has been collected.
 
 ### Under the hood
@@ -131,8 +133,8 @@ After `npm run seed -- --reset` and `npm run dev`, open http://localhost:5173. E
 2. **priya** (lender). **My Investments** shows Ravi's repayment progress, and **Wallet** shows the money that just arrived.
 3. **arjun** (farmer). His KYC is waiting for review, so he can't apply for a loan yet.
 4. **admin**. In **KYC Reviews**, open Arjun's documents and verify him. In **Loan Requests**, approve Meena's certification loan (FL0004). In **Payments**, see what is overdue, due soon and collected.
-5. **vikram** (lender). **Browse Loans** now lists FL0004 (and FL0003). Fund one; ₹5,00,000 is already in his wallet.
-6. **meena** (farmer). The funded loan is *Active*, the money is in her wallet, and her first installment date is shown.
+5. **vikram** (lender). **Browse Loans** lists FL0004 and FL0003. FL0003 is Meena's polyhouse loan, repaid at the March and October harvests; Priya has already put in ₹80,000. Fund the remaining ₹1,20,000 (or part of it) and the loan goes live with two lenders.
+6. **meena** (farmer). The funded loan is *Active*, the money is in her wallet, and her harvest installments are shown. Her **farm credit score** is at the bottom of the dashboard.
 7. **arjun** again. Now verified, he can **Apply for Loan**. Back as **admin**, the new request is waiting in **Loan Requests**.
 
 The same walkthrough runs automatically in `backend/tests/seed.test.js`.
@@ -144,8 +146,8 @@ The same walkthrough runs automatically in `backend/tests/seed.test.js`.
 3. **Admin reviews KYC** on *KYC Reviews* and verifies it or rejects it with a reason. A rejected farmer can upload again.
 4. **Verified farmer applies for a loan.** The platform sets the interest rate (12% a year, simple interest) and shows the total to repay. The loan is *Pending*.
 5. **Admin approves or rejects the loan** on *Loan Requests*. An approved loan appears in every lender's *Browse Loans*.
-6. **Lender funds the loan** from their wallet. The full amount moves to the farmer's wallet and the loan becomes *Active*. A monthly repayment schedule is created: principal plus interest split into equal installments, the first due a month after funding. If any step fails, the earlier steps are undone, so money is never lost or duplicated.
-7. **Farmer repays** each installment from their wallet on the dashboard. The money goes straight to the lender's wallet, principal and interest together. Installments past their due date are flagged *Overdue* (checked on startup, hourly, and whenever repayment data is read). When the last installment is paid the loan becomes *Completed*.
+6. **Lenders fund the loan** from their wallets, all of it or a share of at least ₹1,000. Shares are held until the loan is fully raised; then the whole amount moves to the farmer's wallet and the loan becomes *Active*. The repayment schedule is created then: principal plus interest split into equal installments, either monthly or at the end of each chosen harvest month within the term. Shares can never add up to more than the loan, and if any step fails the earlier steps are undone, so money is never lost or duplicated. If an admin rejects a part-funded loan, every lender is refunded.
+7. **Farmer repays** each installment from their wallet on the dashboard. The money is split between the lenders in proportion to their shares (to the rupee), principal and interest together. Installments past their due date are flagged *Overdue* (checked on startup, hourly, and whenever repayment data is read). When the last installment is paid the loan becomes *Completed*.
 8. **Admin watches repayments** on *Payments*: what is overdue, what is due in the next 30 days, and what has been collected.
 
 **Wallets.** Farmers and lenders add or withdraw money on the *Wallet* page and see every transaction. Deposits and withdrawals are simulated: no real bank or UPI payment happens.
@@ -202,7 +204,12 @@ FarmFi/
 │   └── server.js        # Starts the app: config check, MongoDB, background jobs
 ├── public/              # Static assets
 ├── src/
-│   ├── components/      # React components (pages, global components)
+│   ├── components/
+│   │   ├── pages/       # One component per route
+│   │   ├── ui/          # App shell (sidebar), page header, stats, badges, alerts
+│   │   ├── site/        # Public site header, footer and hero art
+│   │   └── farmer/, lender/, admin/, wallet/   # Pieces used by each area
+│   ├── styles/farmfi.css  # Design system: colours, type, buttons, forms, tables
 │   ├── App.jsx          # Main App component
 │   └── main.jsx         # Entry point
 ├── package.json         # Dependencies and scripts

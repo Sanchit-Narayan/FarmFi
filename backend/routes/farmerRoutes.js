@@ -2,6 +2,8 @@
 import express from "express";
 import Farmer from "../models/Farmer.js";
 import { requireAdmin, requireAuth, requireRole } from "../middleware/auth.js";
+import { creditScoreFor } from "../services/creditScore.js";
+import { refreshOverdue } from "../services/repayments.js";
 
 const router = express.Router();
 
@@ -63,6 +65,25 @@ router.get("/me", requireRole("Farmer"), async (req, res) => {
   } catch (err) {
     console.error("GET /api/farmers/me:", err);
     res.status(500).json({ success: false, message: "Failed to fetch profile" });
+  }
+});
+
+/*
+|--------------------------------------------------------------------------
+| MY FARM CREDIT SCORE
+|--------------------------------------------------------------------------
+| GET /api/farmers/me/credit-score
+| 300-900, with the factors that make it up. Lenders see the same score.
+*/
+router.get("/me/credit-score", requireRole("Farmer"), async (req, res) => {
+  try {
+    await refreshOverdue();
+    const farmer = await Farmer.findOne({ userId: req.session.user.id });
+    if (!farmer) return notFound(res);
+    res.status(200).json({ success: true, creditScore: await creditScoreFor(farmer) });
+  } catch (err) {
+    console.error("GET /api/farmers/me/credit-score:", err);
+    res.status(500).json({ success: false, message: "Failed to work out your credit score" });
   }
 });
 
