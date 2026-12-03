@@ -78,14 +78,29 @@ export const openDocument = async (storedName) => {
     return fs.existsSync(file) ? fs.createReadStream(file) : null;
   }
 
-  // A signed delivery URL. It is only ever used here, server side.
-  const url = cloudinary.url(publicIdOf(storedName), {
-    ...cloudOptions,
-    sign_url: true,
-    secure: true
-  });
-  const response = await fetch(url);
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Cloudinary answered ${response.status}`);
-  return Readable.fromWeb(response.body);
+  // Two ways to fetch a private file, both signed with the API secret and
+  // only ever used here, server side:
+  //  1. the download API, which also works on free accounts that block
+  //     PDF delivery from the CDN
+  //  2. a signed CDN delivery URL, as a fallback
+  const publicId = publicIdOf(storedName);
+  const urls = [
+    cloudinary.utils.private_download_url(publicId, undefined, {
+      ...cloudOptions,
+      expires_at: Math.floor(Date.now() / 1000) + 300
+    }),
+    cloudinary.url(publicId, { ...cloudOptions, sign_url: true, secure: true })
+  ];
+
+  const failures = [];
+  let notFound = 0;
+  for (const url of urls) {
+    const response = await fetch(url);
+    if (response.ok) return Readable.fromWeb(response.body);
+    if (response.status === 404) notFound += 1;
+    const reason = response.headers.get("x-cld-error") || (await response.text()).slice(0, 200);
+    failures.push(`${new URL(url).host} answered ${response.status}: ${reason}`);
+  }
+  if (notFound === urls.length) return null;
+  throw new Error(`Could not fetch KYC file ${publicId} from Cloudinary. ${failures.join(" | ")}`);
 };
