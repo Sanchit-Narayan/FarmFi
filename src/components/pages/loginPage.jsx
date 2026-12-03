@@ -87,10 +87,13 @@ const LoginPage = () => {
               New to FarmFi? <Link to="/signup">Create an account</Link>
             </p>
 
-            <div className="demo-hint">
-              Trying the demo? Sign in as <code>ravi</code>, <code>priya</code> or <code>admin</code> with
-              password <code>demo1234</code>.
-            </div>
+            {/* Seeded demo accounts only exist locally (npm run seed), never on the live site */}
+            {import.meta.env.DEV && (
+              <div className="demo-hint">
+                Trying the demo? Sign in as <code>ravi</code>, <code>priya</code> or <code>admin</code> with
+                password <code>demo1234</code>.
+              </div>
+            )}
           </form>
         </div>
       </div>
